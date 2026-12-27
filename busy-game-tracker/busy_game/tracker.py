@@ -7,9 +7,11 @@ from .ports import DisplayUnavailable, FeedUnavailable
 from .schedule import SOON_INTERVAL, next_check
 from .subscriptions import pick_game
 
+# Each returns the frames to alternate between.
 RENDERERS = {League.NFL: football_display.render, League.NBA: basketball_display.render}
 STALE_AFTER = timedelta(minutes=5)
 REDRAW_INTERVAL = timedelta(seconds=10)
+FLASH_SECONDS = 2
 
 log = logging.getLogger("busy_game")
 
@@ -51,10 +53,16 @@ class Tracker:
     def _update_display(self, game, now):
         if game is None:
             self.stop()
-        elif game != self.shown or now >= self.redraw_at:
-            self.display.show(RENDERERS[game.league](game))
-            self.shown = game
+            return
+        frame = _current_frame(RENDERERS[game.league](game), now)
+        if frame != self.shown or now >= self.redraw_at:
+            self.display.show(frame)
+            self.shown = frame
             self.redraw_at = now + REDRAW_INTERVAL
+
+
+def _current_frame(frames, now):
+    return frames[int(now.timestamp() // FLASH_SECONDS) % len(frames)]
 
 
 class _LeagueWatch:

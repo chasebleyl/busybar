@@ -14,7 +14,7 @@ NBA = TEAMS[League.NBA]
 def frame(home_score=98, away_score=104, period=4, seconds_left=308, home="CLE", away="WAS"):
     state = BasketballState(home_score, away_score, period, seconds_left)
     tipoff = datetime(2026, 12, 27, 23, tzinfo=timezone.utc)
-    return render(Game(League.NBA, NBA[home], NBA[away], tipoff, Status.LIVE, state))
+    return render(Game(League.NBA, NBA[home], NBA[away], tipoff, Status.LIVE, state))[0]
 
 
 def columns(picture, color, top=0, bottom=HEIGHT):

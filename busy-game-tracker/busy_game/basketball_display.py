@@ -22,7 +22,7 @@ def render(game):
     _draw_team(frame, game.away, state.away_score, state.home_score, on_left=False)
     _draw_centered(frame, text_pattern(SMALL, _period_label(state.period)), PERIOD_Y, PERIOD)
     _draw_centered(frame, clock_pattern(DIGITS, state.seconds_left), CLOCK_Y, CLOCK)
-    return frame
+    return [frame]
 
 
 def _draw_team(frame, team, score, opponent_score, on_left):

@@ -116,7 +116,7 @@ class FakeDisplay:
 
 class TrackerTests(unittest.TestCase):
     def setUp(self):
-        renderers = patch.dict(tracker.RENDERERS, {league: lambda game: game for league in League})
+        renderers = patch.dict(tracker.RENDERERS, {league: lambda game: [game] for league in League})
         renderers.start()
         self.addCleanup(renderers.stop)
         self.display = FakeDisplay()
@@ -147,6 +147,13 @@ class TrackerTests(unittest.TestCase):
         nba.result = [game("WAS", "BOS", League.NBA, Status.OVER)]
         watching.tick(at(seconds=50))
         self.assertEqual(self.display.calls, [football, basketball, football])
+
+    def test_alternates_frames_every_two_seconds(self):
+        watching = self.tracker(follow((League.NFL, "WSH")), NFL=FakeFeed(game()))
+        with patch.dict(tracker.RENDERERS, {League.NFL: lambda game: ["steady", "red"]}):
+            for half_seconds in range(12):
+                watching.tick(at(seconds=half_seconds / 2))
+        self.assertEqual(self.display.calls, ["steady", "red", "steady"])
 
     def test_clears_once_when_the_game_ends(self):
         feed = FakeFeed(game())

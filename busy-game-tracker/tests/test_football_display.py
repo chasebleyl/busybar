@@ -1,9 +1,25 @@
 import unittest
 from datetime import datetime, timezone
 
+from busy_game import football_display
 from busy_game.fonts import DIGITS, LARGE_DIGITS, LETTERS, SMALL, text_pattern
 from busy_game.football import FootballState, Possession, Side
-from busy_game.football_display import BALL_Y, BROWN, CLOCK, CLOCK_Y, PERIOD, PERIOD_AHEAD, PERIOD_Y, WHITE, render
+from busy_game.football_display import (
+    BALL_Y,
+    BROWN,
+    CLOCK,
+    CLOCK_Y,
+    FIELD_Y,
+    FIRST_DOWN,
+    LINE_Y,
+    PERIOD,
+    PERIOD_AHEAD,
+    PERIOD_Y,
+    RED_ZONE,
+    SCRIMMAGE,
+    TURF,
+    WHITE,
+)
 from busy_game.frame import WIDTH
 from busy_game.games import Game, League, Status, Team
 from busy_game.teams import TEAMS
@@ -17,6 +33,10 @@ def game(side=None, yards_to_score=0, down=1, to_go=10, period=1, seconds_left=9
     possession = Possession(side, yards_to_score, down, to_go) if side else None
     state = FootballState(17, 24, period, seconds_left, possession)
     return Game(League.NFL, Team("WSH", GOLD), Team("DAL", BLUE), KICKOFF, Status.LIVE, state)
+
+
+def render(game):
+    return football_display.render(game)[0]
 
 
 def columns(frame, color):
@@ -69,6 +89,41 @@ class DisplayTests(unittest.TestCase):
                     self.assertTrue(shows(frame, "4-28" if yards > 28 else "4-G", WHITE, BALL_Y))
                     self.assertEqual(len(columns(frame, BROWN)), 7)
                     self.assertEqual(len(columns(frame, color)), 3)
+
+    def test_flashes_the_scoring_end_inside_the_25(self):
+        for side, color, end in ((Side.HOME, GOLD, slice(0, 21)), (Side.AWAY, BLUE, slice(WIDTH - 21, WIDTH))):
+            with self.subTest(side=side):
+                steady, red = football_display.render(game(side, 25))
+                self.assertEqual(steady, render(game(side, 25)))
+                self.assertEqual(steady.rows[FIELD_Y].count(RED_ZONE), 1)
+                self.assertEqual(set(red.rows[FIELD_Y][end]), {RED_ZONE, FIRST_DOWN})
+                self.assertEqual(set(red.rows[FIELD_Y + 1][end]), {RED_ZONE, FIRST_DOWN})
+                self.assertIn(TURF, red.rows[FIELD_Y])
+                self.assertNotIn(color, red.rows[FIELD_Y])
+
+    def test_does_not_flash_outside_the_25(self):
+        for state in (game(Side.HOME, 26), game(Side.AWAY, 75), game()):
+            self.assertEqual(len(football_display.render(state)), 1)
+
+    def test_lines_mark_scrimmage_and_first_down(self):
+        for side, toward_goal in ((Side.HOME, -1), (Side.AWAY, 1)):
+            for to_go, pixels in ((10, (5, 6)), (1, (1,))):
+                with self.subTest(side=side, to_go=to_go):
+                    frame = render(game(side, 60, to_go=to_go))
+                    ball = columns(frame, BROWN)
+                    scrimmage = frame.rows[LINE_Y].index(SCRIMMAGE)
+                    self.assertEqual(scrimmage, (min(ball) + max(ball)) // 2)
+                    first_down = frame.rows[LINE_Y].index(FIRST_DOWN)
+                    self.assertIn((first_down - scrimmage) * toward_goal, pixels)
+
+    def test_no_first_down_line_on_goal_to_go(self):
+        frame = render(game(Side.HOME, 8, to_go=8))
+        self.assertIn(SCRIMMAGE, frame.rows[LINE_Y])
+        self.assertNotIn(FIRST_DOWN, frame.rows[LINE_Y])
+
+    def test_scrimmage_line_rises_above_the_red_flash(self):
+        red = football_display.render(game(Side.HOME, 18))[1]
+        self.assertEqual(red.rows[LINE_Y].count(SCRIMMAGE), 1)
 
     def test_goal_to_go(self):
         self.assertTrue(shows(render(game(Side.HOME, 8, down=1, to_go=8)), "1-G", WHITE, BALL_Y))

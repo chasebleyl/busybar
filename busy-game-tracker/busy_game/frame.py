@@ -9,6 +9,9 @@ class Frame:
     def __init__(self):
         self.rows = [[BLACK] * WIDTH for _ in range(HEIGHT)]
 
+    def __eq__(self, other):
+        return isinstance(other, Frame) and self.rows == other.rows
+
     def fill(self, x, y, width, height, color):
         for row in self.rows[y : y + height]:
             row[x : x + width] = [color] * width

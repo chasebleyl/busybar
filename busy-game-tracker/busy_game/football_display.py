@@ -1,6 +1,7 @@
 """Lays out a football game, home on the left.
 
-Each team scores at its own edge, so the ball always moves toward the team that has it.
+Each team scores at its own edge, so the ball always moves toward the team that has it. The end a team is about to
+score in flashes red.
 """
 
 from .fonts import DIGITS, LETTERS, SMALL, clock_pattern, text_pattern
@@ -11,6 +12,10 @@ WHITE = "#FFFFFF"
 BROWN = "#BE5519"
 TURF = "#005A19"
 MARKER = "#969696"
+RED_ZONE = "#FF2020"
+RED_ZONE_YARDS = 25
+SCRIMMAGE = "#FF2020"
+FIRST_DOWN = "#FFE600"
 CLOCK = "#A0A0A0"
 PERIOD = "#FF9F40"
 PERIOD_AHEAD = "#303030"
@@ -33,16 +38,26 @@ REGULATION_PERIODS = 4
 BALL_Y = 8
 FIELD_Y = 14
 FIELD_HEIGHT = 2
+LINE_Y = 13
+LINE_HEIGHT = 3
 END_ZONE = 7
 PLAYING_WIDTH = WIDTH - 2 * END_ZONE
 
 
 def render(game):
+    possession = game.state.possession
+    if possession and possession.yards_to_score <= RED_ZONE_YARDS:
+        return [_draw(game), _draw(game, red_zone=possession.side)]
+    return [_draw(game)]
+
+
+def _draw(game, red_zone=None):
     frame = Frame()
     _draw_teams(frame, game)
     _draw_clock(frame, game)
-    _draw_field(frame, game)
+    _draw_field(frame, game, red_zone)
     if game.state.possession:
+        _draw_lines(frame, game.state.possession)
         _draw_ball(frame, game)
         _draw_down(frame, game.state.possession)
     return frame
@@ -75,12 +90,25 @@ def _draw_clock(frame, game):
         frame.fill(x + index * step, PERIOD_Y, PERIOD_BAR, 1, PERIOD if index < game.state.period else PERIOD_AHEAD)
 
 
-def _draw_field(frame, game):
+def _draw_field(frame, game, red_zone):
     frame.fill(0, FIELD_Y, END_ZONE, FIELD_HEIGHT, game.home.color)
     frame.fill(END_ZONE, FIELD_Y, PLAYING_WIDTH, FIELD_HEIGHT, TURF)
     frame.fill(WIDTH - END_ZONE, FIELD_Y, END_ZONE, FIELD_HEIGHT, game.away.color)
+    if red_zone:
+        width = _field_x(RED_ZONE_YARDS) + 1
+        frame.fill(0 if red_zone is Side.HOME else WIDTH - width, FIELD_Y, width, FIELD_HEIGHT, RED_ZONE)
     for yards in (25, 50, 75):
         frame.fill(_field_x(yards), FIELD_Y, 1, 1, MARKER)
+
+
+def _draw_lines(frame, possession):
+    scrimmage = _ball_x(possession)
+    frame.fill(scrimmage, LINE_Y, 1, LINE_HEIGHT, SCRIMMAGE)
+    if _is_goal_to_go(possession):
+        return
+    toward_goal = -1 if possession.side is Side.HOME else 1
+    pixels = max(1, abs(_ball_x(possession, possession.yards_to_first_down) - scrimmage))
+    frame.fill(scrimmage + toward_goal * pixels, LINE_Y, 1, LINE_HEIGHT, FIRST_DOWN)
 
 
 def _draw_ball(frame, game):
@@ -94,8 +122,7 @@ def _draw_ball(frame, game):
 
 
 def _draw_down(frame, possession):
-    goal_to_go = possession.yards_to_first_down >= possession.yards_to_score
-    distance = "G" if goal_to_go else possession.yards_to_first_down
+    distance = "G" if _is_goal_to_go(possession) else possession.yards_to_first_down
     label = text_pattern(SMALL, f"{possession.down}-{distance}")
     width = len(label[0])
     arrow_reach = BALL_REACH + ARROW_GAP + len(ARROW_LEFT[0])
@@ -109,8 +136,12 @@ def _draw_down(frame, possession):
     frame.stamp(label, x, BALL_Y, {"#": WHITE})
 
 
-def _ball_x(possession):
-    yards = possession.yards_to_score
+def _is_goal_to_go(possession):
+    return possession.yards_to_first_down >= possession.yards_to_score
+
+
+def _ball_x(possession, yards_gained=0):
+    yards = possession.yards_to_score - yards_gained
     return _field_x(yards if possession.side is Side.HOME else 100 - yards)
 
 
