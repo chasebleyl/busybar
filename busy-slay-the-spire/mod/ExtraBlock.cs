@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
@@ -7,18 +8,19 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace BusySpire;
 
-internal sealed record ExtraBlock(string Source, int Amount)
+/// <param name="StopsOnlyAttacks">Osty takes enemy attacks for the player, but not their debuffs or cards.</param>
+internal sealed record ExtraBlock(string Source, int Amount, [property: JsonIgnore] bool StopsOnlyAttacks)
 {
-    private static readonly (string Name, Func<CombatState, Player, int> Amount)[] Sources =
+    private static readonly (string Name, bool StopsOnlyAttacks, Func<CombatState, Player, int> Amount)[] Sources =
     [
-        ("OSTY", (_, player) => player.IsOstyAlive ? player.Osty!.CurrentHp : 0),
-        ("FROST", FrostBlock),
+        ("OSTY", true, (_, player) => player.IsOstyAlive ? player.Osty!.CurrentHp : 0),
+        ("FROST", false, FrostBlock),
     ];
 
     /// <summary>Everything besides current block that will stand between the player and enemy attacks.</summary>
     public static IReadOnlyList<ExtraBlock> For(CombatState combat, Player player) =>
         Sources
-            .Select(source => new ExtraBlock(source.Name, source.Amount(combat, player)))
+            .Select(source => new ExtraBlock(source.Name, source.Amount(combat, player), source.StopsOnlyAttacks))
             .Where(extra => extra.Amount > 0)
             .ToList();
 

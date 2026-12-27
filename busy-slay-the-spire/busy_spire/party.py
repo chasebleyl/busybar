@@ -42,3 +42,14 @@ class Player:
     @property
     def is_dying(self):
         return self.hp_loss >= self.hp
+
+
+@dataclass(frozen=True)
+class Traveler:
+    """One player between fights. `is_awaited` means the whole group is waiting on only them."""
+
+    character: Character
+    hp: int
+    max_hp: int
+    gold: int
+    is_awaited: bool = False

@@ -1,10 +1,10 @@
-"""Lays out the party in combat, one equal section per player, in the order given."""
+"""Lays out the party, one equal section per player, in the order given."""
 
 from math import ceil
 
-from .frame import HEIGHT, WIDTH, Frame
-from .party import BlockSource, Character
-from .pixels import SHIELD, SKULL, SWORD, number_pattern
+from .frame import BLACK, HEIGHT, WIDTH, Frame
+from .party import BlockSource, Character, Traveler
+from .pixels import COIN, SHIELD, SKULL, SWORD, number_pattern
 
 BORDERS = {
     Character.IRONCLAD: "#FF2020",
@@ -23,9 +23,15 @@ ZERO = "#606060"
 SHIELD_COLOR = "#30A0FF"
 SWORD_COLOR = "#FF2020"
 SKULL_FLASH = ("#FFFFFF", "#FF2020")
+GOLD = "#FFC800"
+GLINT = "#FFFFFF"
 
 BLOCK_Y = 2
 HP_LOSS_Y = 9
+COIN_Y = 3
+GOLD_Y = 9
+# The most that fits a four-player section.
+MAX_GOLD = 9999
 BORDER = 1
 MIN_GAP = 2
 # Smaller parties get wider sections, but the numbers keep their four-player spacing.
@@ -37,11 +43,31 @@ def render(players, flash_step=0):
     width = WIDTH // len(players)
     for index, player in enumerate(players):
         x = index * width
+        if isinstance(player, Traveler):
+            _draw_gold(frame, x, width, player, flash_step)
+            _draw_hp_gauge(frame, x, width, player, 0, flash_step)
+            continue
         content_x = x + (width - CONTENT_WIDTH) // 2
         _draw_block(frame, content_x, player)
         _draw_hp_loss(frame, content_x, player, SKULL_FLASH[flash_step % len(SKULL_FLASH)])
-        _draw_hp_gauge(frame, x, width, player, flash_step)
+        _draw_hp_gauge(frame, x, width, player, player.hp_loss, flash_step)
     return frame
+
+
+def _draw_gold(frame, x, width, player, flash_step):
+    coin_color, glint_color = GOLD, GLINT
+    number_color = _lit(player.gold, GOLD)
+    if player.is_awaited and flash_step % 2:
+        background = BORDERS[player.character]
+        frame.fill(x + BORDER, BORDER, width - 2 * BORDER, HEIGHT - 2 * BORDER, background)
+        coin_color, glint_color, number_color = BLACK, background, BLACK
+    number = number_pattern(min(player.gold, MAX_GOLD))
+    frame.stamp(COIN, x + _centered(COIN, width), COIN_Y, {"#": coin_color, "o": glint_color})
+    frame.stamp(number, x + _centered(number, width), GOLD_Y, {"#": number_color})
+
+
+def _centered(pattern, width):
+    return (width - len(pattern[0]) + 1) // 2
 
 
 def _draw_block(frame, x, player):
@@ -70,9 +96,9 @@ def _draw_pair(frame, x, y, left, left_color, right, right_color):
     frame.stamp(right, x + CONTENT_WIDTH - margin - len(right[0]), y, {"#": right_color})
 
 
-def _draw_hp_gauge(frame, x, width, player, flash_step):
+def _draw_hp_gauge(frame, x, width, player, hp_loss, flash_step):
     path = border_path(x, width)
-    current, remaining = _gauge_lengths(player, len(path))
+    current, remaining = _gauge_lengths(player, hp_loss, len(path))
     lit = remaining if flash_step % 2 else current
     bold = BORDERS[player.character]
     for index, (pixel_x, pixel_y) in enumerate(path):
@@ -90,11 +116,11 @@ def border_path(x, width):
     )
 
 
-def _gauge_lengths(player, length):
+def _gauge_lengths(player, hp_loss, length):
     current = ceil(length * player.hp / player.max_hp)
-    if not player.hp_loss:
+    if not hp_loss:
         return current, current
-    remaining = ceil(length * max(0, player.hp - player.hp_loss) / player.max_hp)
+    remaining = ceil(length * max(0, player.hp - hp_loss) / player.max_hp)
     # Even the smallest loss has to flash.
     return current, min(remaining, current - 1)
 

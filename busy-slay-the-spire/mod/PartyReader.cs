@@ -4,34 +4,43 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace BusySpire;
+
+/// <summary>Players are <see cref="PlayerOutlook"/> in combat and <see cref="TravelerStatus"/> outside it.</summary>
+internal sealed record Party(bool InCombat, IReadOnlyList<object> Players);
 
 internal sealed record PlayerOutlook(string Character, int Hp, int MaxHp, int Block, IReadOnlyList<ExtraBlock> ExtraBlock, int HpLoss);
 
 internal static class PartyReader
 {
     /// <summary>Returns null while a turn is resolving, when block and HP are changing hit by hit.</summary>
-    public static IReadOnlyList<PlayerOutlook>? Read()
+    public static Party? Read()
     {
         var combat = CombatManager.Instance.IsInProgress ? CombatManager.Instance.DebugOnlyGetState() : null;
         var me = LocalContext.GetMe(combat);
         if (combat is null || me is null)
         {
-            return [];
+            return new Party(InCombat: false, TravelReader.Read());
         }
         var canAct = me.PlayerCombatState?.Phase is PlayerTurnPhase.AutoPrePlay or PlayerTurnPhase.Play;
-        return canAct ? [Read(combat, me)] : null;
+        return canAct ? new Party(InCombat: true, [Read(combat, me)]) : null;
     }
 
     private static PlayerOutlook Read(CombatState combat, Player player)
     {
         var creature = player.Creature;
         var extraBlock = ExtraBlock.For(combat, player);
-        var protection = creature.Block + extraBlock.Sum(extra => extra.Amount);
-        var hpLoss = Math.Max(0, IncomingHits(combat, player).Sum() - protection);
+        var hpLoss = HpForecast.HpLoss(
+            creature.CurrentHp,
+            block: creature.Block + extraBlock.Where(extra => !extra.StopsOnlyAttacks).Sum(extra => extra.Amount),
+            attackShield: extraBlock.Where(extra => extra.StopsOnlyAttacks).Sum(extra => extra.Amount),
+            doom: creature.GetPower<DoomPower>()?.Amount ?? 0,
+            EndOfTurnDamage.For(combat, player),
+            IncomingHits(combat, player).Sum());
         return new PlayerOutlook(player.Character.Id.Entry, creature.CurrentHp, creature.MaxHp, creature.Block, extraBlock, hpLoss);
     }
 

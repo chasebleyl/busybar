@@ -14,6 +14,8 @@ DIGITS = {
 SHIELD = "#### #### #### #### .##.".split()
 SWORD = "....# ...#. #.#.. .#... #.#..".split()
 SKULL = ".###. #.#.# ##### .###. .#.#.".split()
+# "o" is the glint.
+COIN = ".###. #o### ##### ##### .###.".split()
 
 
 def number_pattern(value):

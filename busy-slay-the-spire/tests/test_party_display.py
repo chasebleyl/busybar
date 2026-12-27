@@ -1,14 +1,18 @@
 import unittest
 
-from busy_spire.frame import HEIGHT, WIDTH
-from busy_spire.party import BlockSource, Character, ExtraBlock, Player
+from busy_spire.frame import BLACK, HEIGHT, WIDTH
+from busy_spire.party import BlockSource, Character, ExtraBlock, Player, Traveler
 from busy_spire.party_display import (
     BLOCK,
     BLOCK_Y,
     BORDERS,
+    COIN_Y,
     EXTRA_BLOCK,
+    GOLD,
+    GOLD_Y,
     HP_LOSS,
     HP_LOSS_Y,
+    MAX_GOLD,
     SHIELD_COLOR,
     SKULL_FLASH,
     SWORD_COLOR,
@@ -38,6 +42,40 @@ def drawn(rows, y, color):
     if not columns:
         return []
     return ["".join("#" if on else "." for on in line[columns[0] : columns[-1] + 1]) for line in lines]
+
+
+def travel_rows(flash_step=0, **changes):
+    values = {"character": Character.SILENT, "hp": 50, "max_hp": 100, "gold": 187, **changes}
+    return render([Traveler(**values)] * 4, flash_step).rows
+
+
+class TravelDisplayTests(unittest.TestCase):
+    def test_shows_gold_under_a_coin(self):
+        for gold in (7, 99, 187, 1045, MAX_GOLD):
+            with self.subTest(gold=gold):
+                rows = [row[:SECTION] for row in travel_rows(gold=gold)]
+                self.assertEqual(drawn(rows, GOLD_Y, GOLD), number_pattern(gold))
+                self.assertTrue(drawn(rows, COIN_Y, GOLD))
+
+    def test_gold_that_does_not_fit_shows_the_most_that_does(self):
+        self.assertEqual(travel_rows(gold=MAX_GOLD + 1), travel_rows(gold=MAX_GOLD))
+
+    def test_border_keeps_showing_hp_while_awaited(self):
+        bold = BORDERS[Character.SILENT]
+        for step in (0, 1):
+            with self.subTest(step=step):
+                rows = travel_rows(step, is_awaited=True)
+                self.assertEqual([rows[y][x] for x, y in border_path(0, SECTION)], [bold] * 32 + [faint(bold)] * 32)
+
+    def test_only_the_awaited_section_flashes(self):
+        party = [Traveler(Character.SILENT, 50, 100, 187, is_awaited=index == 2) for index in range(4)]
+        steady, flashed = render(party, 0).rows, render(party, 1).rows
+        changed = {x // SECTION for y in range(HEIGHT) for x in range(WIDTH) if steady[y][x] != flashed[y][x]}
+        self.assertEqual(changed, {2})
+        left = 2 * SECTION
+        self.assertEqual(flashed[1][left + 1 : left + SECTION - 1], [BORDERS[Character.SILENT]] * (SECTION - 2))
+        rows = [row[left : left + SECTION] for row in flashed]
+        self.assertEqual(drawn(rows, GOLD_Y, BLACK), number_pattern(187))
 
 
 class PartyDisplayTests(unittest.TestCase):

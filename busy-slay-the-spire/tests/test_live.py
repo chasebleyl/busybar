@@ -4,9 +4,10 @@ import unittest
 import urllib.error
 import urllib.request
 
+from busy_spire.bar import IDLE_PRIORITY, PRIORITY
 from busy_spire.feed import STALE_SECONDS, PartyFeed, create_server, parse_party
 from busy_spire.live import FLASH_SECONDS, REDRAW_SECONDS, LiveDisplay
-from busy_spire.party import BlockSource, Character, ExtraBlock, Player
+from busy_spire.party import BlockSource, Character, ExtraBlock, Player, Traveler
 
 SAFE = Player(Character.IRONCLAD, hp=61, max_hp=80, block=12, hp_loss=8)
 DYING = Player(Character.IRONCLAD, hp=8, max_hp=80, block=12, hp_loss=8)
@@ -14,7 +15,12 @@ DYING = Player(Character.IRONCLAD, hp=8, max_hp=80, block=12, hp_loss=8)
 
 def message(**changes):
     player = {"character": "IRONCLAD", "hp": 61, "max_hp": 80, "block": 12, "extra_block": [], "hp_loss": 8, **changes}
-    return json.dumps({"players": [player]})
+    return json.dumps({"in_combat": True, "players": [player]})
+
+
+def travel_message(**changes):
+    player = {"character": "IRONCLAD", "hp": 61, "max_hp": 80, "gold": 99, "is_awaited": False, **changes}
+    return json.dumps({"in_combat": False, "players": [player]})
 
 
 class FakeBar:
@@ -22,8 +28,8 @@ class FakeBar:
         self.calls = []
         self.is_available = True
 
-    def show(self, frame):
-        self._call("show")
+    def show(self, frame, priority):
+        self._call({PRIORITY: "show", IDLE_PRIORITY: "idle"}[priority])
 
     def clear(self):
         self._call("clear")
@@ -45,6 +51,10 @@ class FeedTests(unittest.TestCase):
 
     def test_a_character_added_by_another_mod_still_shows(self):
         self.assertEqual(parse_party(message(character="WATCHER"))[0].character, Character.OTHER)
+
+    def test_reads_the_party_between_fights(self):
+        self.assertEqual(parse_party(travel_message()), [Traveler(Character.IRONCLAD, 61, 80, 99)])
+        self.assertTrue(parse_party(travel_message(is_awaited=True))[0].is_awaited)
 
     def test_party_disappears_when_the_game_goes_quiet(self):
         now = 0
@@ -90,15 +100,33 @@ class LiveDisplayTests(unittest.TestCase):
         self.display.update([DYING])
         self.assertEqual(self.bar.calls, ["show", "show"])
 
-    def test_clears_once_when_the_fight_ends(self):
+    def test_redraws_to_flash_an_awaited_player_only(self):
+        for is_awaited, calls in ((False, ["show"]), (True, ["show", "show"])):
+            with self.subTest(is_awaited=is_awaited):
+                self.setUp()
+                party = [Traveler(Character.IRONCLAD, 61, 80, 99, is_awaited)]
+                self.display.update(party)
+                self.now = FLASH_SECONDS
+                self.display.update(party)
+                self.assertEqual(self.bar.calls, calls)
+
+    def test_clears_before_going_idle_when_the_run_ends(self):
         self.display.update([SAFE])
         self.display.update([])
         self.display.update([])
-        self.assertEqual(self.bar.calls, ["show", "clear"])
+        self.assertEqual(self.bar.calls, ["show", "clear", "idle"])
 
-    def test_leaves_the_bar_alone_before_the_first_fight(self):
+    def test_idle_screen_moves_and_gives_way_to_a_run(self):
         self.display.update([])
-        self.assertEqual(self.bar.calls, [])
+        self.now = FLASH_SECONDS
+        self.display.update([])
+        self.display.update([SAFE])
+        self.assertEqual(self.bar.calls, ["idle", "idle", "show"])
+
+    def test_clears_when_the_app_stops(self):
+        self.display.update([])
+        self.display.close()
+        self.assertEqual(self.bar.calls, ["idle", "clear"])
 
     def test_tries_again_after_the_bar_was_unavailable(self):
         self.bar.is_available = False

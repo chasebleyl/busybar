@@ -10,7 +10,7 @@ public static class BusySpireMod
     private const ulong ReadIntervalMs = 100;
 
     private static readonly PartySender Sender = new();
-    private static IReadOnlyList<PlayerOutlook> _players = [];
+    private static Party _party = new(InCombat: false, []);
     private static ulong _nextRead;
     private static string? _lastError;
 
@@ -29,13 +29,13 @@ public static class BusySpireMod
         _nextRead = Time.GetTicksMsec() + ReadIntervalMs;
         try
         {
-            _players = PartyReader.Read() ?? _players;
-            Sender.Update(_players);
+            _party = PartyReader.Read() ?? _party;
+            Sender.Update(_party);
         }
         catch (Exception error) when (error.Message != _lastError)
         {
             _lastError = error.Message;
-            Log.Error($"[BusySpire] could not read the fight: {error}");
+            Log.Error($"[BusySpire] could not read the party: {error}");
         }
         catch (Exception)
         {

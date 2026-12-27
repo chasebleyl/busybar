@@ -17,9 +17,9 @@ internal sealed class PartySender
     private DateTime _lastSent;
     private bool? _connected;
 
-    public void Update(IReadOnlyList<PlayerOutlook> players)
+    public void Update(Party party)
     {
-        var body = JsonSerializer.Serialize(new { Players = players }, Json);
+        var body = JsonSerializer.Serialize(party, Json);
         var isDue = body != _lastBody || DateTime.UtcNow - _lastSent >= Heartbeat;
         if (!isDue || !_sending.IsCompleted)
         {
