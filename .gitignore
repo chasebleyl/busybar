@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.app/
+.venv/
+.env
+.claude/settings.local.json
+
+# Holds each person's Microsoft tenant and app IDs.
+connections.json
