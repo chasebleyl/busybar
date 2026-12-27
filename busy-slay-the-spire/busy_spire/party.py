@@ -9,21 +9,35 @@ class Character(Enum):
     NECROBINDER = "Necrobinder"
     DEFECT = "Defect"
     FOOL = "Fool"
+    OTHER = "Other"
+
+
+class BlockSource(Enum):
+    OSTY = "Osty"
+    FROST = "Frost"
+    OTHER = "Other"
+
+
+@dataclass(frozen=True)
+class ExtraBlock:
+    source: BlockSource
+    amount: int
 
 
 @dataclass(frozen=True)
 class Player:
     """One player's outlook for the coming enemy turn.
 
-    `hp_loss` is what gets past both kinds of protection. `companion_block` is what
-    Frost orbs or Osty will absorb, and is not included in `block`.
+    `hp_loss` is what gets past both kinds of protection. `extra_block` is what other
+    sources will absorb, whoever the character is, and is not included in `block`.
     """
 
     character: Character
     hp: int
+    max_hp: int
     block: int
     hp_loss: int
-    companion_block: int = 0
+    extra_block: tuple = ()
 
     @property
     def is_dying(self):

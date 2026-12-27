@@ -6,7 +6,7 @@ Apps and widgets for the [BUSY Bar](https://busy.app/). Each folder is a separat
 | --- | --- |
 | [busy-teams-meetings](busy-teams-meetings/) | Shows Outlook and Teams meeting reminders on the bar |
 | [busy-game-tracker](busy-game-tracker/) | Shows a football or basketball game's score and clock on the bar (sample games only for now) |
-| [busy-slay-the-spire](busy-slay-the-spire/) | Shows each player's block and incoming damage in Slay the Spire 2 co-op (made-up party only for now) |
+| [busy-slay-the-spire](busy-slay-the-spire/) | Shows your block, HP and incoming damage in Slay the Spire 2 fights (co-op teammates not connected yet) |
 | [busy-bar-emulator](busy-bar-emulator/) | Shows the bar's display in a web browser, for developing apps without a bar |
 
 These are personal projects, not affiliated with BUSY or Microsoft. BUSY, Microsoft Teams and Outlook are trademarks of their owners.

@@ -1,17 +1,19 @@
 import unittest
 
 from busy_spire.frame import HEIGHT, WIDTH
-from busy_spire.party import Character, Player
+from busy_spire.party import BlockSource, Character, ExtraBlock, Player
 from busy_spire.party_display import (
     BLOCK,
     BLOCK_Y,
     BORDERS,
-    COMPANION_BLOCK,
+    EXTRA_BLOCK,
     HP_LOSS,
     HP_LOSS_Y,
     SHIELD_COLOR,
     SKULL_FLASH,
     SWORD_COLOR,
+    border_path,
+    faint,
     render,
 )
 from busy_spire.pixels import SHIELD, SKULL, SWORD, number_pattern
@@ -20,9 +22,14 @@ SECTION = WIDTH // 4
 
 
 def section(flash_step=0, **changes):
-    values = {"character": Character.SILENT, "hp": 50, "block": 5, "hp_loss": 8, **changes}
+    values = {"character": Character.SILENT, "hp": 50, "max_hp": 100, "block": 5, "hp_loss": 8, **changes}
     picture = render([Player(**values)] * 4, flash_step)
     return [row[:SECTION] for row in picture.rows]
+
+
+def gauge(flash_step=0, **changes):
+    rows = section(flash_step, **changes)
+    return [rows[y][x] for x, y in border_path(0, SECTION)]
 
 
 def drawn(rows, y, color):
@@ -38,11 +45,45 @@ class PartyDisplayTests(unittest.TestCase):
         characters = [Character.DEFECT, Character.NECROBINDER, Character.IRONCLAD, Character.SILENT]
         for size in (1, 2, 3, 4):
             with self.subTest(size=size):
-                party = [Player(character, hp=50, block=5, hp_loss=8) for character in characters[:size]]
+                party = [Player(character, hp=50, max_hp=50, block=5, hp_loss=0) for character in characters[:size]]
                 expected = [BORDERS[character] for character in characters[:size] for _ in range(WIDTH // size)]
                 rows = render(party).rows
                 self.assertEqual(rows[0], expected)
                 self.assertEqual(rows[HEIGHT - 1], expected)
+
+    def test_smaller_parties_center_the_four_player_layout(self):
+        player = Player(Character.SILENT, hp=50, max_hp=100, block=12, hp_loss=8)
+        expected = [row[1:-1] for row in section(block=12, hp_loss=8)[1:-1]]
+        for size in (1, 2, 3):
+            width = WIDTH // size
+            left = (width - SECTION) // 2
+            for index in range(size):
+                with self.subTest(size=size, index=index):
+                    start = index * width + left
+                    rows = render([player] * size).rows[1:-1]
+                    self.assertEqual([row[start + 1 : start + SECTION - 1] for row in rows], expected)
+
+    def test_border_runs_counter_clockwise_from_the_bottom_left(self):
+        path = border_path(0, SECTION)
+        right, bottom = SECTION - 1, HEIGHT - 1
+        corners = [path.index(corner) for corner in ((0, bottom), (right, bottom), (right, 0), (0, 0))]
+        self.assertEqual(corners, sorted(corners))
+        self.assertEqual(path[0], (0, bottom))
+        self.assertEqual(len(set(path)), 2 * (SECTION + HEIGHT) - 4)
+
+    def test_border_shows_hp_and_flashes_what_will_be_lost(self):
+        bold = BORDERS[Character.SILENT]
+        cases = [
+            ("no loss", {"hp": 32, "hp_loss": 0}, 32, 32),
+            ("some loss", {"hp": 32, "hp_loss": 8}, 32, 24),
+            ("fatal", {"hp": 8, "hp_loss": 20}, 8, 0),
+            ("smaller than a pixel", {"hp": 640, "max_hp": 640, "hp_loss": 1}, 64, 63),
+        ]
+        for name, changes, current, remaining in cases:
+            for step, lit in enumerate((current, remaining)):
+                with self.subTest(name, step=step):
+                    expected = [bold] * lit + [faint(bold)] * (64 - lit)
+                    self.assertEqual(gauge(step, **{"max_hp": 64, **changes}), expected)
 
     def test_shows_a_shield_with_block_and_a_sword_with_hp_loss(self):
         rows = section(block=12, hp_loss=8)
@@ -51,20 +92,24 @@ class PartyDisplayTests(unittest.TestCase):
         self.assertEqual(drawn(rows, HP_LOSS_Y, SWORD_COLOR), SWORD)
         self.assertEqual(drawn(rows, HP_LOSS_Y, HP_LOSS), number_pattern(8))
 
-    def test_frost_and_osty_are_shown_beside_block(self):
-        for character in (Character.DEFECT, Character.NECROBINDER):
-            with self.subTest(character):
-                rows = section(character=character, block=15, companion_block=37)
+    def test_extra_block_is_shown_beside_block_for_any_character(self):
+        for source in BlockSource:
+            with self.subTest(source):
+                rows = section(character=Character.IRONCLAD, block=15, extra_block=(ExtraBlock(source, 37),))
                 self.assertEqual(drawn(rows, BLOCK_Y, BLOCK), number_pattern(15))
-                self.assertEqual(drawn(rows, BLOCK_Y, COMPANION_BLOCK[character]), number_pattern(37))
+                self.assertEqual(drawn(rows, BLOCK_Y, EXTRA_BLOCK[source]), number_pattern(37))
                 self.assertEqual(drawn(rows, BLOCK_Y, SHIELD_COLOR), [])
 
-    def test_shield_returns_without_frost_or_osty(self):
-        rows = section(character=Character.DEFECT, block=6, companion_block=0)
+    def test_several_sources_are_added_in_the_color_of_the_largest(self):
+        rows = section(extra_block=(ExtraBlock(BlockSource.OSTY, 4), ExtraBlock(BlockSource.FROST, 6)))
+        self.assertEqual(drawn(rows, BLOCK_Y, EXTRA_BLOCK[BlockSource.FROST]), number_pattern(10))
+
+    def test_shows_a_shield_without_extra_block(self):
+        rows = section(character=Character.DEFECT, block=6)
         self.assertEqual(drawn(rows, BLOCK_Y, SHIELD_COLOR), SHIELD)
 
     def test_shows_the_total_when_both_numbers_do_not_fit(self):
-        rows = section(character=Character.NECROBINDER, block=15, companion_block=120)
+        rows = section(block=15, extra_block=(ExtraBlock(BlockSource.OSTY, 120),))
         self.assertEqual(drawn(rows, BLOCK_Y, SHIELD_COLOR), SHIELD)
         self.assertEqual(drawn(rows, BLOCK_Y, BLOCK), number_pattern(135))
 

@@ -1,0 +1,54 @@
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
+using MegaCrit.Sts2.Core.ValueProps;
+
+namespace BusySpire;
+
+internal sealed record PlayerOutlook(string Character, int Hp, int MaxHp, int Block, IReadOnlyList<ExtraBlock> ExtraBlock, int HpLoss);
+
+internal static class PartyReader
+{
+    /// <summary>Returns null while a turn is resolving, when block and HP are changing hit by hit.</summary>
+    public static IReadOnlyList<PlayerOutlook>? Read()
+    {
+        var combat = CombatManager.Instance.IsInProgress ? CombatManager.Instance.DebugOnlyGetState() : null;
+        var me = LocalContext.GetMe(combat);
+        if (combat is null || me is null)
+        {
+            return [];
+        }
+        var canAct = me.PlayerCombatState?.Phase is PlayerTurnPhase.AutoPrePlay or PlayerTurnPhase.Play;
+        return canAct ? [Read(combat, me)] : null;
+    }
+
+    private static PlayerOutlook Read(CombatState combat, Player player)
+    {
+        var creature = player.Creature;
+        var extraBlock = ExtraBlock.For(combat, player);
+        var protection = creature.Block + extraBlock.Sum(extra => extra.Amount);
+        var hpLoss = Math.Max(0, IncomingHits(combat, player).Sum() - protection);
+        return new PlayerOutlook(player.Character.Id.Entry, creature.CurrentHp, creature.MaxHp, creature.Block, extraBlock, hpLoss);
+    }
+
+    private static IEnumerable<int> IncomingHits(CombatState combat, Player player) =>
+        from enemy in combat.Enemies
+        where enemy.IsAlive && enemy.Monster is not null
+        from attack in enemy.Monster!.NextMove.Intents.OfType<AttackIntent>()
+        from hit in Enumerable.Repeat(DamagePerHit(attack, enemy, player), attack.Repeats)
+        select hit;
+
+    // The game's own AttackIntent.GetSingleDamage only answers for the local player.
+    private static int DamagePerHit(AttackIntent attack, Creature enemy, Player player)
+    {
+        var target = player.Creature;
+        var damage = Hook.ModifyDamage(
+            player.RunState, target.CombatState, target, enemy, attack.DamageCalc?.Invoke() ?? 0, ValueProp.Move,
+            null, null, ModifyDamageHookType.All, CardPreviewMode.None, out _);
+        return Math.Max(0, (int)damage);
+    }
+}

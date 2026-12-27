@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- The game's DLLs are built per processor, but this mod runs on all of them. -->
+    <NoWarn>$(NoWarn);MSB3270</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Sts2Path Condition="'$(Sts2Path)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Slay the Spire 2</Sts2Path>
+    <Sts2Data>$(Sts2Path)/SlayTheSpire2.app/Contents/Resources/data_sts2_macos_arm64</Sts2Data>
+    <Sts2Mods>$(Sts2Path)/SlayTheSpire2.app/Contents/MacOS/mods</Sts2Mods>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <Sts2Path Condition="'$(Sts2Path)' == ''">C:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2</Sts2Path>
+    <Sts2Data>$(Sts2Path)/data_sts2_windows_x86_64</Sts2Data>
+    <Sts2Mods>$(Sts2Path)/mods</Sts2Mods>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="sts2" HintPath="$(Sts2Data)/sts2.dll" Private="false" />
+    <Reference Include="GodotSharp" HintPath="$(Sts2Data)/GodotSharp.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameFolder" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(Sts2Data)/sts2.dll')" Text="Slay the Spire 2 was not found. Add -p:Sts2Path=&quot;path to the game folder&quot;." />
+  </Target>
+
+  <Target Name="Install" DependsOnTargets="Build">
+    <Copy SourceFiles="$(TargetPath);BusySpire.json" DestinationFolder="$(Sts2Mods)/BusySpire" />
+    <Message Importance="high" Text="Installed to $(Sts2Mods)/BusySpire" />
+  </Target>
+</Project>

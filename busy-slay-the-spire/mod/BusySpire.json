@@ -1,0 +1,11 @@
+{
+  "id": "BusySpire",
+  "name": "BUSY Spire",
+  "author": "chasebleyl",
+  "description": "Sends your block and incoming damage to the BUSY Slay the Spire app on this computer. Only reads the game.",
+  "version": "0.1.0",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": false,
+  "min_game_version": "0.111.1"
+}
