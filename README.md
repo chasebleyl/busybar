@@ -5,6 +5,7 @@ Apps and widgets for the [BUSY Bar](https://busy.app/). Each folder is a separat
 | App | What it does |
 | --- | --- |
 | [busy-teams-meetings](busy-teams-meetings/) | Shows Outlook and Teams meeting reminders on the bar |
+| [busy-game-tracker](busy-game-tracker/) | Shows a football game's score and ball position on the bar (sample game only for now) |
 
 These are personal projects, not affiliated with BUSY or Microsoft. BUSY, Microsoft Teams and Outlook are trademarks of their owners.
 
