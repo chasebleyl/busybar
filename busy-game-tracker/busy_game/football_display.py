@@ -3,7 +3,7 @@
 Each team scores at its own edge, so the ball always moves toward the team that has it.
 """
 
-from .fonts import DIGITS, LETTERS, SMALL, text_pattern
+from .fonts import DIGITS, LETTERS, SMALL, clock_pattern, text_pattern
 from .football import Side
 from .frame import WIDTH, Frame
 
@@ -62,8 +62,7 @@ def _draw_teams(frame, game):
 
 
 def _draw_clock(frame, game):
-    minutes, seconds = divmod(game.state.seconds_left, 60)
-    clock = text_pattern(SMALL, f"{minutes}:{seconds:02}")
+    clock = clock_pattern(SMALL, game.state.seconds_left)
     frame.stamp(clock, (WIDTH - len(clock[0])) // 2, CLOCK_Y, {"#": CLOCK})
 
     step = PERIOD_BAR + PERIOD_BAR_GAP

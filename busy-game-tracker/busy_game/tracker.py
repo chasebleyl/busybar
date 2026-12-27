@@ -1,13 +1,13 @@
 import logging
 from datetime import timedelta
 
-from . import football_display
+from . import basketball_display, football_display
 from .games import League
 from .ports import DisplayUnavailable, FeedUnavailable
 from .schedule import SOON_INTERVAL, next_check
 from .subscriptions import pick_game
 
-RENDERERS = {League.NFL: football_display.render}
+RENDERERS = {League.NFL: football_display.render, League.NBA: basketball_display.render}
 STALE_AFTER = timedelta(minutes=5)
 REDRAW_INTERVAL = timedelta(seconds=10)
 

@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from busy_game.fonts import DIGITS, LETTERS, SMALL, text_pattern
+from busy_game.fonts import DIGITS, LARGE_DIGITS, LETTERS, SMALL, text_pattern
 from busy_game.football import FootballState, Possession, Side
 from busy_game.football_display import BALL_Y, BROWN, CLOCK, CLOCK_Y, PERIOD, PERIOD_AHEAD, PERIOD_Y, WHITE, render
 from busy_game.frame import WIDTH
@@ -101,7 +101,7 @@ class DisplayTests(unittest.TestCase):
                     self.assertGreaterEqual(max(bytes.fromhex(team.color[1:])), 180)
 
     def test_glyphs_are_rectangular(self):
-        for font, height in ((LETTERS, 5), (DIGITS, 7), (SMALL, 5)):
+        for font, height in ((LETTERS, 5), (DIGITS, 7), (LARGE_DIGITS, 9), (SMALL, 5)):
             for character, glyph in font.items():
                 with self.subTest(character):
                     self.assertEqual(len(glyph), height)

@@ -3,8 +3,9 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Optional, Union
 
+from .basketball import BasketballState
 from .football import FootballState
 
 
@@ -34,4 +35,4 @@ class Game:
     away: Team
     starts_at: datetime
     status: Status
-    state: Optional[FootballState] = None
+    state: Optional[Union[FootballState, BasketballState]] = None

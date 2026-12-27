@@ -1,23 +1,25 @@
 from datetime import datetime, timezone
 
+from .basketball import BasketballState
 from .football import FootballState, Possession, Side
 from .games import Game, League, Status
 from .teams import TEAMS
 
-WASHINGTON = TEAMS[League.NFL]["WSH"]
-DALLAS = TEAMS[League.NFL]["DAL"]
-KICKOFF = datetime(2026, 1, 1, tzinfo=timezone.utc)
+START = datetime(2026, 1, 1, tzinfo=timezone.utc)
 OVERTIME = 5
+
+
+def _seconds(clock):
+    minutes, seconds = clock.split(":")
+    return int(minutes) * 60 + int(seconds)
 
 
 def _play(score, period, clock, possession=None):
     home_score, away_score = score
-    minutes, seconds = clock.split(":")
-    seconds_left = int(minutes) * 60 + int(seconds)
-    return FootballState(home_score, away_score, period, seconds_left, possession)
+    return FootballState(home_score, away_score, period, _seconds(clock), possession)
 
 
-PLAYS = [
+FOOTBALL = [
     _play((17, 24), 3, "0:52"),
     _play((17, 24), 3, "0:45", Possession(Side.HOME, 75, 1, 10)),
     _play((17, 24), 3, "0:09", Possession(Side.HOME, 68, 2, 3)),
@@ -40,13 +42,37 @@ PLAYS = [
 ]
 
 
-class SampleFeed:
-    """Moves to the next play each time it is asked."""
+BASKETBALL = [
+    BasketballState(home_score, away_score, period, _seconds(clock))
+    for home_score, away_score, period, clock in (
+        (0, 0, 1, "12:00"),
+        (8, 11, 1, "8:42"),
+        (27, 25, 1, "0:00"),
+        (54, 61, 2, "0:31"),
+        (88, 88, 3, "1:15"),
+        (98, 104, 4, "5:08"),
+        (109, 110, 4, "0:42"),
+        (112, 112, 4, "0:00"),
+        (118, 116, OVERTIME, "2:05"),
+        (121, 123, OVERTIME, "0:09"),
+    )
+]
 
-    def __init__(self):
-        self.plays = iter(PLAYS)
+SAMPLES = {
+    League.NFL: (TEAMS[League.NFL]["WSH"], TEAMS[League.NFL]["DAL"], FOOTBALL),
+    League.NBA: (TEAMS[League.NBA]["WAS"], TEAMS[League.NBA]["BOS"], BASKETBALL),
+}
+
+
+class SampleFeed:
+    """Moves to the next moment of a made-up game each time it is asked."""
+
+    def __init__(self, league):
+        self.league = league
+        self.home, self.away, states = SAMPLES[league]
+        self.states = iter(states)
 
     def games(self, teams):
-        play = next(self.plays, None)
-        status = Status.LIVE if play else Status.OVER
-        return [Game(League.NFL, WASHINGTON, DALLAS, KICKOFF, status, play)]
+        state = next(self.states, None)
+        status = Status.LIVE if state else Status.OVER
+        return [Game(self.league, self.home, self.away, START, status, state)]
