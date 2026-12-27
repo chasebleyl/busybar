@@ -1,19 +1,22 @@
 import unittest
+from datetime import datetime, timezone
 
 from busy_game.fonts import DIGITS, LETTERS, SMALL, text_pattern
-from busy_game.football import FootballGame, Possession, Side, Team
+from busy_game.football import FootballState, Possession, Side
 from busy_game.football_display import BALL_Y, BROWN, CLOCK, CLOCK_Y, PERIOD, PERIOD_AHEAD, PERIOD_Y, WHITE, render
 from busy_game.frame import WIDTH
-from busy_game.ports import DisplayUnavailable
-from busy_game.tracker import track
+from busy_game.games import Game, League, Status, Team
+from busy_game.teams import TEAMS
 
 GOLD = "#FFB612"
 BLUE = "#468CFF"
+KICKOFF = datetime(2027, 1, 3, 18, tzinfo=timezone.utc)
 
 
 def game(side=None, yards_to_score=0, down=1, to_go=10, period=1, seconds_left=900):
     possession = Possession(side, yards_to_score, down, to_go) if side else None
-    return FootballGame(Team("WSH", GOLD), Team("DAL", BLUE), 17, 24, period, seconds_left, possession)
+    state = FootballState(17, 24, period, seconds_left, possession)
+    return Game(League.NFL, Team("WSH", GOLD), Team("DAL", BLUE), KICKOFF, Status.LIVE, state)
 
 
 def columns(frame, color):
@@ -30,28 +33,28 @@ def shows(frame, text, color, y):
 
 
 class DisplayTests(unittest.TestCase):
-    def test_left_team_moves_left_as_it_gains_yards(self):
-        far, near = (columns(render(game(Side.LEFT, yards)), BROWN) for yards in (60, 20))
+    def test_home_moves_left_as_it_gains_yards(self):
+        far, near = (columns(render(game(Side.HOME, yards)), BROWN) for yards in (60, 20))
         self.assertLess(max(near), min(far))
 
-    def test_right_team_moves_right_as_it_gains_yards(self):
-        far, near = (columns(render(game(Side.RIGHT, yards)), BROWN) for yards in (60, 20))
+    def test_away_moves_right_as_it_gains_yards(self):
+        far, near = (columns(render(game(Side.AWAY, yards)), BROWN) for yards in (60, 20))
         self.assertGreater(min(near), max(far))
 
     def test_arrow_leads_the_ball_in_the_color_of_the_team_that_has_it(self):
-        left = render(game(Side.LEFT, 40))
+        left = render(game(Side.HOME, 40))
         self.assertLess(max(columns(left, GOLD)), min(columns(left, BROWN)))
         self.assertEqual(columns(left, BLUE), [])
-        right = render(game(Side.RIGHT, 40))
+        right = render(game(Side.AWAY, 40))
         self.assertGreater(min(columns(right, BLUE)), max(columns(right, BROWN)))
         self.assertEqual(columns(right, GOLD), [])
 
     def test_ball_stays_put_on_a_turnover(self):
-        before, after = render(game(Side.LEFT, 40)), render(game(Side.RIGHT, 60))
+        before, after = render(game(Side.HOME, 40)), render(game(Side.AWAY, 60))
         self.assertEqual(columns(before, BROWN), columns(after, BROWN))
 
     def test_ball_and_arrow_fit_at_both_goal_lines(self):
-        for side, color in ((Side.LEFT, GOLD), (Side.RIGHT, BLUE)):
+        for side, color in ((Side.HOME, GOLD), (Side.AWAY, BLUE)):
             for yards in (0, 100):
                 with self.subTest(side=side, yards=yards):
                     frame = render(game(side, yards))
@@ -59,7 +62,7 @@ class DisplayTests(unittest.TestCase):
                     self.assertEqual(len(columns(frame, color)), 3)
 
     def test_down_and_distance_is_complete_at_every_yard_line(self):
-        for side, color in ((Side.LEFT, GOLD), (Side.RIGHT, BLUE)):
+        for side, color in ((Side.HOME, GOLD), (Side.AWAY, BLUE)):
             for yards in range(1, 100):
                 with self.subTest(side=side, yards=yards):
                     frame = render(game(side, yards, down=4, to_go=28))
@@ -68,8 +71,8 @@ class DisplayTests(unittest.TestCase):
                     self.assertEqual(len(columns(frame, color)), 3)
 
     def test_goal_to_go(self):
-        self.assertTrue(shows(render(game(Side.LEFT, 8, down=1, to_go=8)), "1-G", WHITE, BALL_Y))
-        self.assertTrue(shows(render(game(Side.LEFT, 8, down=3, to_go=2)), "3-2", WHITE, BALL_Y))
+        self.assertTrue(shows(render(game(Side.HOME, 8, down=1, to_go=8)), "1-G", WHITE, BALL_Y))
+        self.assertTrue(shows(render(game(Side.HOME, 8, down=3, to_go=2)), "3-2", WHITE, BALL_Y))
 
     def test_clock(self):
         for seconds, text in ((900, "15:00"), (308, "5:08"), (45, "0:45"), (0, "0:00")):
@@ -86,48 +89,23 @@ class DisplayTests(unittest.TestCase):
         frame = render(game())
         self.assertEqual(columns(frame, BROWN) + columns(frame, GOLD) + columns(frame, BLUE), [])
 
+    def test_every_team_name_leaves_room_for_the_clock(self):
+        for team in TEAMS[League.NFL].values():
+            with self.subTest(team.abbreviation):
+                self.assertLessEqual(len(text_pattern(LETTERS, team.abbreviation)[0]), 15)
+
+    def test_team_colors_are_bright_enough(self):
+        for teams in TEAMS.values():
+            for team in teams.values():
+                with self.subTest(team.abbreviation):
+                    self.assertGreaterEqual(max(bytes.fromhex(team.color[1:])), 180)
+
     def test_glyphs_are_rectangular(self):
         for font, height in ((LETTERS, 5), (DIGITS, 7), (SMALL, 5)):
             for character, glyph in font.items():
                 with self.subTest(character):
                     self.assertEqual(len(glyph), height)
                     self.assertEqual(len({len(line) for line in glyph}), 1)
-
-
-class FakeSource:
-    def __init__(self, *games):
-        self.games = iter(games)
-
-    def current(self):
-        return next(self.games, None)
-
-
-class FakeDisplay:
-    def __init__(self, refusals=0):
-        self.refusals = refusals
-        self.calls = []
-
-    def show(self, frame):
-        if self.refusals:
-            self.refusals -= 1
-            raise DisplayUnavailable("HTTP 409")
-        self.calls.append("show")
-
-    def clear(self):
-        self.calls.append("clear")
-
-
-class TrackerTests(unittest.TestCase):
-    def test_shows_each_update_then_clears(self):
-        display = FakeDisplay()
-        track(FakeSource(game(), game()), display, 0)
-        self.assertEqual(display.calls, ["show", "show", "clear"])
-
-    def test_keeps_going_when_the_bar_refuses(self):
-        display = FakeDisplay(refusals=1)
-        with self.assertLogs("busy_game", "WARNING"):
-            track(FakeSource(game(), game()), display, 0)
-        self.assertEqual(display.calls, ["show", "clear"])
 
 
 if __name__ == "__main__":

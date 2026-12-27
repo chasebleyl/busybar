@@ -1,12 +1,19 @@
-from typing import Optional, Protocol
+from typing import Protocol
 
-from .football import FootballGame
 from .frame import Frame
+from .games import Game, Team
 
 
-class GameSource(Protocol):
-    def current(self) -> Optional[FootballGame]:
-        """Returns None once the game is over."""
+class GameFeed(Protocol):
+    """Supplies one league's games."""
+
+    def games(self, teams: list[Team]) -> list[Game]:
+        """Returns current and upcoming games involving any of the teams. Raises FeedUnavailable."""
+        ...
+
+
+class FeedUnavailable(Exception):
+    pass
 
 
 class Display(Protocol):

@@ -1,11 +1,25 @@
 import argparse
 import logging
+import time
 
 from .bar import UsbBar
-from .sample_game import SampleGame
-from .tracker import track
+from .games import League
+from .sample_game import KICKOFF, PLAYS, WASHINGTON, SampleFeed
+from .schedule import LIVE_INTERVAL
+from .subscriptions import Subscription
+from .tracker import Tracker
 
 SECONDS_PER_PLAY = 2
+
+
+def demo():
+    tracker = Tracker([Subscription(League.NFL, WASHINGTON)], {League.NFL: SampleFeed()}, UsbBar())
+    try:
+        for index in range(len(PLAYS)):
+            tracker.tick(KICKOFF + index * LIVE_INTERVAL)
+            time.sleep(SECONDS_PER_PLAY)
+    finally:
+        tracker.stop()
 
 
 def main():
@@ -14,7 +28,7 @@ def main():
     parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
-        track(SampleGame(), UsbBar(), SECONDS_PER_PLAY)
+        demo()
     except KeyboardInterrupt:
         pass
 

@@ -1,0 +1,76 @@
+"""Every team's abbreviation and display color, brightened because official colors are often too dark for LEDs."""
+
+from .games import League, Team
+
+_NFL = {
+    "ARI": "#E6325A",
+    "ATL": "#FF323C",
+    "BAL": "#8C64FF",
+    "BUF": "#3C78FF",
+    "CAR": "#0FA5F0",
+    "CHI": "#FF6A1A",
+    "CIN": "#FF5A14",
+    "CLE": "#FF5000",
+    "DAL": "#468CFF",
+    "DEN": "#FF641E",
+    "DET": "#1E9BE6",
+    "GB": "#FFB612",
+    "HOU": "#FF3250",
+    "IND": "#4678FF",
+    "JAX": "#14B4C8",
+    "KC": "#FF2D46",
+    "LAC": "#32B4FF",
+    "LAR": "#FFD100",
+    "LV": "#C8CDD2",
+    "MIA": "#00C8C8",
+    "MIN": "#9B5AFF",
+    "NE": "#F02846",
+    "NO": "#D3BC8D",
+    "NYG": "#5082FF",
+    "NYJ": "#28C878",
+    "PHI": "#1EB4A0",
+    "PIT": "#FFB612",
+    "SEA": "#78DC32",
+    "SF": "#FA3232",
+    "TB": "#FF3232",
+    "TEN": "#5AB4FF",
+    "WSH": "#FFB612",
+}
+
+_NBA = {
+    "ATL": "#FF4146",
+    "BKN": "#D2D2D2",
+    "BOS": "#1EBE64",
+    "CHA": "#00B4C8",
+    "CHI": "#FF3246",
+    "CLE": "#FFB81C",
+    "DAL": "#3C8CFF",
+    "DEN": "#FEC524",
+    "DET": "#FF3C50",
+    "GSW": "#FFC72C",
+    "HOU": "#FF3250",
+    "IND": "#FDBB30",
+    "LAC": "#5A96FF",
+    "LAL": "#FDB927",
+    "MEM": "#7DA5E6",
+    "MIA": "#FF3C5A",
+    "MIL": "#32C878",
+    "MIN": "#78BE20",
+    "NOP": "#D2AF6E",
+    "NYK": "#FF8228",
+    "OKC": "#1EA0FF",
+    "ORL": "#2896FF",
+    "PHI": "#3C82FF",
+    "PHX": "#FF7832",
+    "POR": "#FF3C3C",
+    "SAC": "#A064FF",
+    "SAS": "#C4CED4",
+    "TOR": "#FF3250",
+    "UTA": "#A078FF",
+    "WAS": "#FF3C50",
+}
+
+TEAMS = {
+    league: {abbreviation: Team(abbreviation, color) for abbreviation, color in colors.items()}
+    for league, colors in ((League.NFL, _NFL), (League.NBA, _NBA))
+}

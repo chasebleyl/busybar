@@ -4,14 +4,8 @@ from typing import Optional
 
 
 class Side(Enum):
-    LEFT = "left"
-    RIGHT = "right"
-
-
-@dataclass(frozen=True)
-class Team:
-    abbreviation: str
-    color: str
+    HOME = "home"
+    AWAY = "away"
 
 
 @dataclass(frozen=True)
@@ -23,11 +17,9 @@ class Possession:
 
 
 @dataclass(frozen=True)
-class FootballGame:
-    left: Team
-    right: Team
-    left_score: int
-    right_score: int
+class FootballState:
+    home_score: int
+    away_score: int
     period: int
     seconds_left: int
     possession: Optional[Possession]

@@ -1,4 +1,7 @@
-"""Lays out a football game. Each team scores at its own edge, so the ball always moves toward the team that has it."""
+"""Lays out a football game, home on the left.
+
+Each team scores at its own edge, so the ball always moves toward the team that has it.
+"""
 
 from .fonts import DIGITS, LETTERS, SMALL, text_pattern
 from .football import Side
@@ -39,54 +42,54 @@ def render(game):
     _draw_teams(frame, game)
     _draw_clock(frame, game)
     _draw_field(frame, game)
-    if game.possession:
+    if game.state.possession:
         _draw_ball(frame, game)
-        _draw_down(frame, game.possession)
+        _draw_down(frame, game.state.possession)
     return frame
 
 
 def _draw_teams(frame, game):
-    left_name = text_pattern(LETTERS, game.left.abbreviation)
-    right_name = text_pattern(LETTERS, game.right.abbreviation)
-    left_score = text_pattern(DIGITS, str(game.left_score))
-    right_score = text_pattern(DIGITS, str(game.right_score))
+    left_name = text_pattern(LETTERS, game.home.abbreviation)
+    right_name = text_pattern(LETTERS, game.away.abbreviation)
+    left_score = text_pattern(DIGITS, str(game.state.home_score))
+    right_score = text_pattern(DIGITS, str(game.state.away_score))
     right_name_x = WIDTH - len(right_name[0])
 
-    frame.stamp(left_name, 0, NAME_Y, {"#": game.left.color})
+    frame.stamp(left_name, 0, NAME_Y, {"#": game.home.color})
     frame.stamp(left_score, len(left_name[0]) + SCORE_GAP, SCORE_Y, {"#": WHITE})
-    frame.stamp(right_name, right_name_x, NAME_Y, {"#": game.right.color})
+    frame.stamp(right_name, right_name_x, NAME_Y, {"#": game.away.color})
     frame.stamp(right_score, right_name_x - SCORE_GAP - len(right_score[0]), SCORE_Y, {"#": WHITE})
 
 
 def _draw_clock(frame, game):
-    minutes, seconds = divmod(game.seconds_left, 60)
+    minutes, seconds = divmod(game.state.seconds_left, 60)
     clock = text_pattern(SMALL, f"{minutes}:{seconds:02}")
     frame.stamp(clock, (WIDTH - len(clock[0])) // 2, CLOCK_Y, {"#": CLOCK})
 
     step = PERIOD_BAR + PERIOD_BAR_GAP
     width = REGULATION_PERIODS * step - PERIOD_BAR_GAP
     x = (WIDTH - width) // 2
-    if game.period > REGULATION_PERIODS:
+    if game.state.period > REGULATION_PERIODS:
         frame.fill(x, PERIOD_Y, width, 1, PERIOD)
         return
     for index in range(REGULATION_PERIODS):
-        frame.fill(x + index * step, PERIOD_Y, PERIOD_BAR, 1, PERIOD if index < game.period else PERIOD_AHEAD)
+        frame.fill(x + index * step, PERIOD_Y, PERIOD_BAR, 1, PERIOD if index < game.state.period else PERIOD_AHEAD)
 
 
 def _draw_field(frame, game):
-    frame.fill(0, FIELD_Y, END_ZONE, FIELD_HEIGHT, game.left.color)
+    frame.fill(0, FIELD_Y, END_ZONE, FIELD_HEIGHT, game.home.color)
     frame.fill(END_ZONE, FIELD_Y, PLAYING_WIDTH, FIELD_HEIGHT, TURF)
-    frame.fill(WIDTH - END_ZONE, FIELD_Y, END_ZONE, FIELD_HEIGHT, game.right.color)
+    frame.fill(WIDTH - END_ZONE, FIELD_Y, END_ZONE, FIELD_HEIGHT, game.away.color)
     for yards in (25, 50, 75):
         frame.fill(_field_x(yards), FIELD_Y, 1, 1, MARKER)
 
 
 def _draw_ball(frame, game):
-    center = _ball_x(game.possession)
-    if game.possession.side is Side.LEFT:
-        arrow, arrow_x, color = ARROW_LEFT, center - BALL_REACH - ARROW_GAP - len(ARROW_LEFT[0]), game.left.color
+    center = _ball_x(game.state.possession)
+    if game.state.possession.side is Side.HOME:
+        arrow, arrow_x, color = ARROW_LEFT, center - BALL_REACH - ARROW_GAP - len(ARROW_LEFT[0]), game.home.color
     else:
-        arrow, arrow_x, color = ARROW_RIGHT, center + BALL_REACH + ARROW_GAP + 1, game.right.color
+        arrow, arrow_x, color = ARROW_RIGHT, center + BALL_REACH + ARROW_GAP + 1, game.away.color
     frame.stamp(BALL, center - BALL_REACH, BALL_Y, {"B": BROWN, "W": WHITE})
     frame.stamp(arrow, arrow_x, BALL_Y, {"#": color})
 
@@ -97,7 +100,7 @@ def _draw_down(frame, possession):
     label = text_pattern(SMALL, f"{possession.down}-{distance}")
     width = len(label[0])
     arrow_reach = BALL_REACH + ARROW_GAP + len(ARROW_LEFT[0])
-    arrow_is_left = possession.side is Side.LEFT
+    arrow_is_left = possession.side is Side.HOME
     center = _ball_x(possession)
 
     left_x = center - (arrow_reach if arrow_is_left else BALL_REACH) - DOWN_GAP - width
@@ -109,7 +112,7 @@ def _draw_down(frame, possession):
 
 def _ball_x(possession):
     yards = possession.yards_to_score
-    return _field_x(yards if possession.side is Side.LEFT else 100 - yards)
+    return _field_x(yards if possession.side is Side.HOME else 100 - yards)
 
 
 def _field_x(yards_from_left):

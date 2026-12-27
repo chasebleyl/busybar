@@ -8,3 +8,6 @@ __pycache__/
 
 # Holds each person's Microsoft tenant and app IDs.
 connections.json
+
+# Each person's followed teams.
+teams.json
