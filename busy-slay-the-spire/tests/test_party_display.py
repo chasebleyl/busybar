@@ -69,7 +69,7 @@ class TravelDisplayTests(unittest.TestCase):
                 rows = travel_rows(players=players, gold=0, damage_dealt=0)
                 left = (WIDTH // players - 20) // 2
                 for y, pattern in ((GOLD_Y, COIN), (DAMAGE_DEALT_Y, DAGGER)):
-                    icon = ["".join(".#"[pixel != BLACK] for pixel in row[left : left + 4]) for row in rows[y : y + 5]]
+                    icon = ["".join(".#"[pixel != BLACK] for pixel in row[left : left + len(pattern[0])]) for row in rows[y : y + 5]]
                     self.assertEqual(icon, [line.replace("o", "#") for line in pattern])
 
     def test_gold_that_does_not_fit_shows_the_most_that_does(self):

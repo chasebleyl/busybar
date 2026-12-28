@@ -15,7 +15,7 @@ GLYPHS = {
 SHIELD = "#### #### #### #### .##.".split()
 SWORD = "....# ...#. #.#.. .#... #.#..".split()
 # Narrower than the sword for incoming damage, to leave room for longer numbers.
-DAGGER = "...# ..#. #.#. .#.. #.#.".split()
+DAGGER = ".#. .#. .#. ### .#.".split()
 SKULL = ".###. #.#.# ##### .###. .#.#.".split()
 # "o" is the glint.
 COIN = ".##. #o## #### #### .##.".split()
