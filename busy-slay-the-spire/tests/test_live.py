@@ -10,16 +10,34 @@ from busy_spire.live import FLASH_SECONDS, REDRAW_SECONDS, LiveDisplay
 from busy_spire.party import BlockSource, Character, ExtraBlock, Player, Traveler
 
 SAFE = Player(Character.IRONCLAD, hp=61, max_hp=80, block=12, hp_loss=8)
-DYING = Player(Character.IRONCLAD, hp=8, max_hp=80, block=12, hp_loss=8)
+DYING = Player(Character.IRONCLAD, hp=8, max_hp=80, block=12, hp_loss=8, is_dying=True)
 
 
 def message(**changes):
-    player = {"character": "IRONCLAD", "hp": 61, "max_hp": 80, "block": 12, "extra_block": [], "hp_loss": 8, **changes}
+    player = {
+        "character": "IRONCLAD",
+        "hp": 61,
+        "max_hp": 80,
+        "block": 12,
+        "extra_block": [],
+        "hp_loss": 8,
+        "is_dying": False,
+        "is_awaited": False,
+        **changes,
+    }
     return json.dumps({"in_combat": True, "players": [player]})
 
 
 def travel_message(**changes):
-    player = {"character": "IRONCLAD", "hp": 61, "max_hp": 80, "gold": 99, "is_awaited": False, **changes}
+    player = {
+        "character": "IRONCLAD",
+        "hp": 61,
+        "max_hp": 80,
+        "gold": 99,
+        "damage_dealt": 1234,
+        "is_awaited": False,
+        **changes,
+    }
     return json.dumps({"in_combat": False, "players": [player]})
 
 
@@ -49,11 +67,16 @@ class FeedTests(unittest.TestCase):
         expected = (ExtraBlock(BlockSource.OSTY, 37), ExtraBlock(BlockSource.OTHER, 2))
         self.assertEqual(parse_party(message(extra_block=sent))[0].extra_block, expected)
 
+    def test_reads_who_is_dying_and_who_is_awaited(self):
+        for name in ("is_dying", "is_awaited"):
+            with self.subTest(name):
+                self.assertTrue(getattr(parse_party(message(**{name: True}))[0], name))
+
     def test_a_character_added_by_another_mod_still_shows(self):
         self.assertEqual(parse_party(message(character="WATCHER"))[0].character, Character.OTHER)
 
     def test_reads_the_party_between_fights(self):
-        self.assertEqual(parse_party(travel_message()), [Traveler(Character.IRONCLAD, 61, 80, 99)])
+        self.assertEqual(parse_party(travel_message()), [Traveler(Character.IRONCLAD, 61, 80, 99, 1234)])
         self.assertTrue(parse_party(travel_message(is_awaited=True))[0].is_awaited)
 
     def test_party_disappears_when_the_game_goes_quiet(self):
@@ -104,7 +127,7 @@ class LiveDisplayTests(unittest.TestCase):
         for is_awaited, calls in ((False, ["show"]), (True, ["show", "show"])):
             with self.subTest(is_awaited=is_awaited):
                 self.setUp()
-                party = [Traveler(Character.IRONCLAD, 61, 80, 99, is_awaited)]
+                party = [Traveler(Character.IRONCLAD, 61, 80, 99, 1234, is_awaited)]
                 self.display.update(party)
                 self.now = FLASH_SECONDS
                 self.display.update(party)

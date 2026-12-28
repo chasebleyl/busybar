@@ -1,6 +1,6 @@
 # BUSY Slay the Spire
 
-Shows each player's block and incoming damage on a BUSY Bar during Slay the Spire 2 fights, and everyone's health and gold between them. Real fights don't yet count relics or block gained at the end of the turn. The demo shows the full four-player design.
+Shows each player's block and incoming damage on a BUSY Bar during Slay the Spire 2 fights, and everyone's health, gold and damage dealt between them. The demo shows the full four-player design.
 
 ## What it shows
 
@@ -19,15 +19,19 @@ The bar is split evenly between the players, with you on the left. Each section 
 
 **Border:** full HP lights the whole border. It starts at the bottom left corner and runs counter-clockwise, so HP is lost from the left side first and the bottom last. Missing HP is a faint version of the color, and the HP about to be lost flashes between the two in time with the skull.
 
-**Top row:** the block the player will have at the end of their turn, before anything hits it, beside a blue shield. A player protected by Osty or Frost orbs gets two numbers instead: their own block in white, then what Osty (tan) or Frost (cyan) will absorb. This depends on the source, not the character. If both numbers don't fit, the shield returns with the total.
+**Top row:** the block the player will have at the end of their turn, before anything hits it, beside a blue shield. That includes block still to come from Plating, Orichalcum, Fake Orichalcum, Cloak Clasp and Ripple Basin. A player protected by Osty, Wuppy or Frost orbs gets two numbers instead: their own block in white, then what Osty (tan), Wuppy (pink) or Frost (cyan) will absorb. This depends on the source, not the character. If both numbers don't fit, the shield returns with the total.
 
-**Bottom row:** the HP the player is about to lose after all of that, beside a red sword. It counts enemy attacks, debuffs that hurt at the end of the turn such as Disintegration and Constrict, and cards in hand that do the same, such as Burn and Regret. Damage that ignores block is counted in full, and Osty only takes enemy attacks. Each stack of Buffer, on any character, cancels the next damage that would get past all of that. Doom that would kill the player at the end of their turn also counts. If it would kill them, the sword becomes a skull flashing white and red.
+**Bottom row:** the HP the player is about to lose after all of that, beside a red sword. It counts enemy attacks, debuffs that hurt at the end of the turn such as Disintegration and Constrict, and cards in hand that do the same, such as Burn and Regret. Damage that ignores block is counted in full, and pets only take enemy attacks: Wuppy before block, Osty after it. An enemy that is certain to die first, to poison or to damage at the end of your turn, is left out. Tungsten Rod, Beating Remnant and Intangible reduce what is left. Each stack of Buffer, on any character, cancels the next damage that would get past all of that. Doom that would kill the player at the end of their turn also counts. If it would kill them, the sword becomes a skull flashing white and red. A held Fairy in a Bottle or an unused Lizard Tail prevents that, unless the hits after the revive are fatal too.
+
+**Waiting on one player:** in co-op, when everyone else has ended their turn, the last player's section lights up in their color for two seconds after every four.
 
 A zero is gray. A player who has died shows two zeros and a faint border.
 
 ### Between fights
 
-The border still shows each player's HP. Inside is a coin with the player's gold below it, up to 9999.
+The border still shows each player's HP. Inside is their gold, up to 9999, above the damage they have dealt this run, in white. From 10,000 the damage is in thousands, such as 12K. With three players or fewer, a coin and a dagger mark which is which.
+
+The damage is the game's own total. It counts only HP that enemies lost to the player directly, so poison, Doom and attacks by pets such as Osty are missing.
 
 In co-op, when everyone but one player has answered a choice the group makes together, that player's section flashes in their color. The choices are where to go next on the map, relics from a chest, events decided by vote, and moving to the next act. Leaving a shop, rest site or rewards screen counts as choosing where to go next.
 
@@ -102,7 +106,9 @@ Press Ctrl-C to stop. To draw on a real bar connected by USB, add `--usb`. The b
 
 - `mod/` runs inside the game. Ten times a second it works out the numbers, and it sends them to the app when they change.
 - `mod/ExtraBlock.cs` lists what counts as protection beyond block. A new source is one entry there, plus a color in `party_display.py`.
-- `mod/EndOfTurnDamage.cs` finds the damage waiting in your debuffs and hand.
+- `mod/EndOfTurnDamage.cs` finds the damage waiting in your debuffs and hand, and `mod/EndOfTurnBlock.cs` the block.
+- `mod/EnemyForecast.cs` works out which enemies will die before they attack.
+- `mod/Survival.cs` finds what softens or undoes a death.
 - `mod/TravelReader.cs` reads the party between fights and works out who everyone is waiting on.
 - `feed.py` receives them, and `live.py` keeps the picture up to date.
 - `party.py` describes a player's situation in the app's own terms.
@@ -114,9 +120,8 @@ Run the tests with `python3 -m unittest discover`.
 
 ## Still to do
 
-- Relics, and block gained at the end of the turn, in real fights
-- Damage reduction that applies after block, such as Tungsten Rod
+- Poison, Doom and pets in the damage totals
+- Attacks from enemies that Dark orbs, Parrying Shield or a random Lightning strike would kill first
 - Layouts designed for one, two and three players
-- How to show players who have ended their turn
 
 This is a fan project, not affiliated with Mega Crit. Slay the Spire is a trademark of its owner.

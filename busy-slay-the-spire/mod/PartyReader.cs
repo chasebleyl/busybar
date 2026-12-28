@@ -11,9 +11,14 @@ using MegaCrit.Sts2.Core.ValueProps;
 namespace BusySpire;
 
 /// <summary>Players are <see cref="PlayerOutlook"/> in combat and <see cref="TravelerStatus"/> outside it.</summary>
-internal sealed record Party(bool InCombat, IReadOnlyList<object> Players);
+internal sealed record Party(bool InCombat, IReadOnlyList<object> Players)
+{
+    /// <summary>The same party once the turn is over and there is nobody left to wait for.</summary>
+    public Party WithNobodyAwaited() =>
+        this with { Players = Players.Select(player => player is PlayerOutlook outlook ? outlook with { IsAwaited = false } : player).ToList() };
+}
 
-internal sealed record PlayerOutlook(string Character, int Hp, int MaxHp, int Block, IReadOnlyList<ExtraBlock> ExtraBlock, int HpLoss);
+internal sealed record PlayerOutlook(string Character, int Hp, int MaxHp, int Block, IReadOnlyList<ExtraBlock> ExtraBlock, int HpLoss, bool IsDying, bool IsAwaited);
 
 internal static class PartyReader
 {
@@ -31,33 +36,50 @@ internal static class PartyReader
         {
             return null;
         }
-        var players = combat.Players.OrderByDescending(player => player == me).Select(player => Read(combat, player));
+        var awaited = AwaitedPlayer(combat);
+        var players = combat.Players.OrderByDescending(player => player == me).Select(player => Read(combat, player, player == awaited));
         return new Party(InCombat: true, players.ToList<object>());
     }
 
-    private static PlayerOutlook Read(CombatState combat, Player player)
+    /// <summary>The one player still taking their turn after everyone else has ended theirs.</summary>
+    private static Player? AwaitedPlayer(CombatState combat)
+    {
+        var living = combat.Players.Where(player => player.Creature.IsAlive).ToList();
+        var undecided = living.Where(player => !CombatManager.Instance.IsPlayerReadyToEndTurn(player)).ToList();
+        return living.Count > 1 && undecided.Count == 1 ? undecided[0] : null;
+    }
+
+    private static PlayerOutlook Read(CombatState combat, Player player, bool isAwaited)
     {
         var creature = player.Creature;
         if (!creature.IsAlive)
         {
             // Enemies pass over a fallen player, so nothing more can hurt them.
-            return new PlayerOutlook(player.Character.Id.Entry, 0, creature.MaxHp, 0, [], 0);
+            return new PlayerOutlook(player.Character.Id.Entry, 0, creature.MaxHp, 0, [], 0, IsDying: false, IsAwaited: false);
         }
         var extraBlock = ExtraBlock.For(combat, player);
-        var hpLoss = HpForecast.HpLoss(
-            creature.CurrentHp,
-            block: creature.Block + extraBlock.Where(extra => !extra.StopsOnlyAttacks).Sum(extra => extra.Amount),
-            attackShield: extraBlock.Where(extra => extra.StopsOnlyAttacks).Sum(extra => extra.Amount),
-            buffer: creature.GetPower<BufferPower>()?.Amount ?? 0,
-            doom: creature.GetPower<DoomPower>()?.Amount ?? 0,
-            EndOfTurnDamage.For(combat, player),
-            IncomingHits(combat, player));
-        return new PlayerOutlook(player.Character.Id.Entry, creature.CurrentHp, creature.MaxHp, creature.Block, extraBlock, hpLoss);
+        var block = creature.Block + EndOfTurnBlock.For(combat, player);
+        int Extra(Stops stops) => extraBlock.Where(extra => extra.Stops == stops).Sum(extra => extra.Amount);
+        var forecast = new HpForecast
+        {
+            Hp = creature.CurrentHp,
+            GuardBeforeBlock = Extra(Stops.AttacksBeforeBlock),
+            Block = block + Extra(Stops.Everything),
+            GuardAfterBlock = Extra(Stops.AttacksAfterBlock),
+            Buffer = creature.GetPower<BufferPower>()?.Amount ?? 0,
+            Doom = creature.GetPower<DoomPower>()?.Amount ?? 0,
+            LostThisTurn = Survival.LostThisTurn(player),
+            Reductions = Survival.Reductions(player),
+            Revives = Survival.Revives(player),
+        };
+        var outlook = forecast.After(EndOfTurnDamage.For(combat, player), IncomingHits(combat, player));
+        return new PlayerOutlook(
+            player.Character.Id.Entry, creature.CurrentHp, creature.MaxHp, block, extraBlock, outlook.HpLoss, outlook.IsDying, isAwaited);
     }
 
     private static IEnumerable<int> IncomingHits(CombatState combat, Player player) =>
         from enemy in combat.Enemies
-        where enemy.IsAlive && enemy.Monster is not null
+        where enemy.IsAlive && enemy.Monster is not null && !EnemyForecast.DiesBeforeActing(combat, enemy)
         from attack in enemy.Monster!.NextMove.Intents.OfType<AttackIntent>()
         from hit in Enumerable.Repeat(DamagePerHit(attack, enemy, player), attack.Repeats)
         select hit;

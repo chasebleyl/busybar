@@ -13,7 +13,7 @@ SAMPLE_PARTY = [
     Player(Character.DEFECT, hp=48, max_hp=75, block=6, hp_loss=7, extra_block=(ExtraBlock(BlockSource.FROST, 12),)),
     Player(Character.NECROBINDER, hp=52, max_hp=66, block=15, hp_loss=0, extra_block=(ExtraBlock(BlockSource.OSTY, 37),)),
     Player(Character.IRONCLAD, hp=61, max_hp=80, block=12, hp_loss=8),
-    Player(Character.SILENT, hp=11, max_hp=70, block=5, hp_loss=14),
+    Player(Character.SILENT, hp=11, max_hp=70, block=5, hp_loss=14, is_dying=True),
 ]
 
 

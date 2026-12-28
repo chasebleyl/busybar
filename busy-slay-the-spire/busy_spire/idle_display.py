@@ -35,20 +35,20 @@ SPIRE = [
     "####. ##... ### ##.## ####",
 ]
 TOWER = [
-    "....#....",
-    "....#....",
-    "...###...",
-    "...###...",
-    "...#o#...",
-    "..#####..",
-    "..###o#..",
-    "..#####..",
-    "..#o###..",
-    ".#######.",
-    ".###o###.",
-    ".#######.",
-    "####o####",
-    "#########",
+    ".#...",
+    ".#...",
+    ".##..",
+    ".##..",
+    ".o#..",
+    ".##..",
+    ".###.",
+    ".#o#.",
+    ".###.",
+    ".###.",
+    "..###",
+    "..#o#",
+    "..###",
+    "..###",
 ]
 TWO = [
     "################",
@@ -79,7 +79,7 @@ def render_idle(step=0):
         y = HEIGHT - 1 - (step + lag) % EMBER_CYCLE
         if y >= 0:
             frame.fill(x + (y // 3) % 2, y, 1, 1, EMBER)
-    frame.stamp(TOWER, 37, 2, {"#": SPIRE_COLOR, "o": WINDOW})
+    frame.stamp(TOWER, 40, 2, {"#": SPIRE_COLOR, "o": WINDOW})
     frame.fill(41, 0, 1, 2, FLAMES[step % len(FLAMES)])
     _draw_title(frame, SLAY_THE, 2, 1)
     _draw_title(frame, SPIRE, 2, 8)

@@ -3,10 +3,12 @@ import unittest
 from busy_spire.frame import BLACK, HEIGHT, WIDTH
 from busy_spire.party import BlockSource, Character, ExtraBlock, Player, Traveler
 from busy_spire.party_display import (
+    AWAITED_CYCLE,
     BLOCK,
     BLOCK_Y,
     BORDERS,
-    COIN_Y,
+    DAMAGE_DEALT,
+    DAMAGE_DEALT_Y,
     EXTRA_BLOCK,
     GOLD,
     GOLD_Y,
@@ -20,7 +22,7 @@ from busy_spire.party_display import (
     faint,
     render,
 )
-from busy_spire.pixels import SHIELD, SKULL, SWORD, number_pattern
+from busy_spire.pixels import COIN, DAGGER, SHIELD, SKULL, SWORD, number_pattern
 
 SECTION = WIDTH // 4
 
@@ -44,18 +46,31 @@ def drawn(rows, y, color):
     return ["".join("#" if on else "." for on in line[columns[0] : columns[-1] + 1]) for line in lines]
 
 
-def travel_rows(flash_step=0, **changes):
-    values = {"character": Character.SILENT, "hp": 50, "max_hp": 100, "gold": 187, **changes}
-    return render([Traveler(**values)] * 4, flash_step).rows
+def travel_rows(flash_step=0, players=4, **changes):
+    values = {"character": Character.SILENT, "hp": 50, "max_hp": 100, "gold": 187, "damage_dealt": 2345, **changes}
+    return render([Traveler(**values)] * players, flash_step).rows
 
 
 class TravelDisplayTests(unittest.TestCase):
-    def test_shows_gold_under_a_coin(self):
-        for gold in (7, 99, 187, 1045, MAX_GOLD):
-            with self.subTest(gold=gold):
-                rows = [row[:SECTION] for row in travel_rows(gold=gold)]
-                self.assertEqual(drawn(rows, GOLD_Y, GOLD), number_pattern(gold))
-                self.assertTrue(drawn(rows, COIN_Y, GOLD))
+    def test_shows_gold_above_damage_dealt(self):
+        for value in (7, 99, 187, 1045, 9999):
+            with self.subTest(value=value):
+                rows = [row[:SECTION] for row in travel_rows(gold=value, damage_dealt=value)]
+                self.assertEqual(drawn(rows, GOLD_Y, GOLD), number_pattern(value))
+                self.assertEqual(drawn(rows, DAMAGE_DEALT_Y, DAMAGE_DEALT), number_pattern(value))
+
+    def test_damage_that_does_not_fit_is_shown_in_thousands(self):
+        rows = [row[:SECTION] for row in travel_rows(damage_dealt=12999)]
+        self.assertEqual(drawn(rows, DAMAGE_DEALT_Y, DAMAGE_DEALT), number_pattern("12K"))
+
+    def test_up_to_three_players_get_a_coin_and_a_dagger(self):
+        for players in (1, 2, 3):
+            with self.subTest(players=players):
+                rows = travel_rows(players=players, gold=0, damage_dealt=0)
+                left = (WIDTH // players - 20) // 2
+                for y, pattern in ((GOLD_Y, COIN), (DAMAGE_DEALT_Y, DAGGER)):
+                    icon = ["".join(".#"[pixel != BLACK] for pixel in row[left : left + 4]) for row in rows[y : y + 5]]
+                    self.assertEqual(icon, [line.replace("o", "#") for line in pattern])
 
     def test_gold_that_does_not_fit_shows_the_most_that_does(self):
         self.assertEqual(travel_rows(gold=MAX_GOLD + 1), travel_rows(gold=MAX_GOLD))
@@ -68,7 +83,7 @@ class TravelDisplayTests(unittest.TestCase):
                 self.assertEqual([rows[y][x] for x, y in border_path(0, SECTION)], [bold] * 32 + [faint(bold)] * 32)
 
     def test_only_the_awaited_section_flashes(self):
-        party = [Traveler(Character.SILENT, 50, 100, 187, is_awaited=index == 2) for index in range(4)]
+        party = [Traveler(Character.SILENT, 50, 100, 187, 2345, is_awaited=index == 2) for index in range(4)]
         steady, flashed = render(party, 0).rows, render(party, 1).rows
         changed = {x // SECTION for y in range(HEIGHT) for x in range(WIDTH) if steady[y][x] != flashed[y][x]}
         self.assertEqual(changed, {2})
@@ -114,7 +129,8 @@ class PartyDisplayTests(unittest.TestCase):
         cases = [
             ("no loss", {"hp": 32, "hp_loss": 0}, 32, 32),
             ("some loss", {"hp": 32, "hp_loss": 8}, 32, 24),
-            ("fatal", {"hp": 8, "hp_loss": 20}, 8, 0),
+            ("fatal", {"hp": 8, "hp_loss": 20, "is_dying": True}, 8, 0),
+            ("fatal but revived", {"hp": 8, "hp_loss": 20}, 8, 1),
             ("smaller than a pixel", {"hp": 640, "max_hp": 640, "hp_loss": 1}, 64, 63),
         ]
         for name, changes, current, remaining in cases:
@@ -159,13 +175,23 @@ class PartyDisplayTests(unittest.TestCase):
         self.assertEqual(drawn(rows, BLOCK_Y, BLOCK), number_pattern(135))
 
     def test_skull_replaces_the_sword_only_when_the_player_would_die(self):
-        self.assertEqual(drawn(section(hp=9, hp_loss=8), HP_LOSS_Y, SWORD_COLOR), SWORD)
+        self.assertEqual(drawn(section(hp=8, hp_loss=8), HP_LOSS_Y, SWORD_COLOR), SWORD)
         for step, color in enumerate(SKULL_FLASH * 2):
             with self.subTest(step=step):
-                self.assertEqual(drawn(section(step, hp=8, hp_loss=8), HP_LOSS_Y, color), SKULL)
+                self.assertEqual(drawn(section(step, hp=8, hp_loss=8, is_dying=True), HP_LOSS_Y, color), SKULL)
+
+    def test_the_last_player_to_end_their_turn_lights_up_for_two_seconds_in_six(self):
+        background = BORDERS[Character.SILENT]
+        for step in range(2 * AWAITED_CYCLE):
+            with self.subTest(step=step):
+                rows = section(step, block=12, hp_loss=8, is_awaited=True)
+                is_lit = step % 12 >= 8
+                self.assertEqual(rows[1][1], background if is_lit else BLACK)
+                self.assertEqual(drawn(rows, BLOCK_Y, BLOCK), [] if is_lit else number_pattern(12))
+                self.assertEqual(gauge(step, is_awaited=True), gauge(step))
 
     def test_three_digit_hp_loss_keeps_the_skull(self):
-        rows = section(hp=50, hp_loss=188)
+        rows = section(hp=50, hp_loss=188, is_dying=True)
         self.assertEqual(drawn(rows, HP_LOSS_Y, SKULL_FLASH[0]), SKULL)
         self.assertEqual(drawn(rows, HP_LOSS_Y, HP_LOSS), number_pattern(188))
 

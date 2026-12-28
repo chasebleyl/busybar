@@ -8,21 +8,35 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace BusySpire;
 
-/// <param name="StopsOnlyAttacks">Osty takes enemy attacks for the player, but not their debuffs or cards.</param>
-internal sealed record ExtraBlock(string Source, int Amount, [property: JsonIgnore] bool StopsOnlyAttacks)
+/// <summary>Pets take enemy attacks for the player, but not their debuffs or cards.</summary>
+internal enum Stops
 {
-    private static readonly (string Name, bool StopsOnlyAttacks, Func<CombatState, Player, int> Amount)[] Sources =
+    Everything,
+    AttacksBeforeBlock,
+    AttacksAfterBlock,
+}
+
+internal sealed record ExtraBlock(string Source, int Amount, [property: JsonIgnore] Stops Stops)
+{
+    private static readonly (string Name, Stops Stops, Func<CombatState, Player, int> Amount)[] Sources =
     [
-        ("OSTY", true, (_, player) => player.IsOstyAlive ? player.Osty!.CurrentHp : 0),
-        ("FROST", false, FrostBlock),
+        ("WUPPY", Stops.AttacksBeforeBlock, WuppyHp),
+        ("OSTY", Stops.AttacksAfterBlock, (_, player) => player.IsOstyAlive ? player.Osty!.CurrentHp : 0),
+        ("FROST", Stops.Everything, FrostBlock),
     ];
 
     /// <summary>Everything besides current block that will stand between the player and enemy attacks.</summary>
     public static IReadOnlyList<ExtraBlock> For(CombatState combat, Player player) =>
         Sources
-            .Select(source => new ExtraBlock(source.Name, source.Amount(combat, player), source.StopsOnlyAttacks))
+            .Select(source => new ExtraBlock(source.Name, source.Amount(combat, player), source.Stops))
             .Where(extra => extra.Amount > 0)
             .ToList();
+
+    // Found by name because only the beta has Wuppy.
+    private static int WuppyHp(CombatState combat, Player player) =>
+        (player.PlayerCombatState?.Pets ?? [])
+            .Where(pet => pet.IsAlive && pet.Monster?.Id.Entry == "WUPPY")
+            .Sum(pet => pet.CurrentHp);
 
     private static int FrostBlock(CombatState combat, Player player) =>
         (from owner in combat.Players

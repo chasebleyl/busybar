@@ -31,6 +31,8 @@ def _parse_fighter(player):
             ExtraBlock(BlockSource.__members__.get(extra["source"], BlockSource.OTHER), int(extra["amount"]))
             for extra in player["extra_block"]
         ),
+        is_dying=bool(player["is_dying"]),
+        is_awaited=bool(player["is_awaited"]),
     )
 
 
@@ -40,6 +42,7 @@ def _parse_traveler(player):
         hp=int(player["hp"]),
         max_hp=int(player["max_hp"]),
         gold=int(player["gold"]),
+        damage_dealt=int(player["damage_dealt"]),
         is_awaited=bool(player["is_awaited"]),
     )
 

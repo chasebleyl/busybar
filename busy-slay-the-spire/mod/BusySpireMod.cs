@@ -29,7 +29,7 @@ public static class BusySpireMod
         _nextRead = Time.GetTicksMsec() + ReadIntervalMs;
         try
         {
-            _party = PartyReader.Read() ?? _party;
+            _party = PartyReader.Read() ?? _party.WithNobodyAwaited();
             Sender.Update(_party);
         }
         catch (Exception error) when (error.Message != _lastError)

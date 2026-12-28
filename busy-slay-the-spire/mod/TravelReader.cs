@@ -7,7 +7,7 @@ using MegaCrit.Sts2.Core.Runs;
 
 namespace BusySpire;
 
-internal sealed record TravelerStatus(string Character, int Hp, int MaxHp, int Gold, bool IsAwaited);
+internal sealed record TravelerStatus(string Character, int Hp, int MaxHp, int Gold, int DamageDealt, bool IsAwaited);
 
 /// <summary>Reads the party between fights.</summary>
 internal static class TravelReader
@@ -31,7 +31,8 @@ internal static class TravelReader
         return run.Players
             .OrderByDescending(player => player == me)
             .Select(player => new TravelerStatus(
-                player.Character.Id.Entry, player.Creature.CurrentHp, player.Creature.MaxHp, player.Gold, player == awaited))
+                player.Character.Id.Entry, player.Creature.CurrentHp, player.Creature.MaxHp, player.Gold,
+                player.ExtraFields.DamageDealt, player == awaited))
             .ToList();
     }
 
