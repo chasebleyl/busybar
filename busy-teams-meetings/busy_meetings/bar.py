@@ -3,7 +3,6 @@ from datetime import datetime, timedelta, timezone
 
 from . import keychain
 from .http import send
-from .reminders import LONGEST_COUNTDOWN
 from .teams_icon import TEAMS_ICON
 
 BUSY_TOKEN = "busy-bar-token"
@@ -34,8 +33,8 @@ class Bar:
         if alert.started:
             elements.append(_status("Now", RED, until))
         else:
-            elements.append(_status(start_label(alert.event), AMBER, until))
-            if alert.event.reminder <= LONGEST_COUNTDOWN:
+            elements.append(_status(start_label(alert), AMBER, until))
+            if alert.counts_down:
                 elements.append(_countdown(alert.event.start, until))
         return self._draw(elements)
 
@@ -61,10 +60,10 @@ class Bar:
         return send(method, f"{self.base}/{path}", self.headers, data, timeout=10)[0]
 
 
-def start_label(event):
-    local = event.start.astimezone()
+def start_label(alert):
+    local = alert.event.start.astimezone()
     time = f"{local:%I:%M %p}".lstrip("0")
-    return time if event.reminder <= LONGEST_COUNTDOWN else f"{local:%a} {time}"
+    return time if alert.counts_down else f"{local:%a} {time}"
 
 
 def _countdown(start, until):

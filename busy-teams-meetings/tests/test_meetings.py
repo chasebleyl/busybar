@@ -66,6 +66,17 @@ class AlertTests(unittest.TestCase):
         self.assertIsNotNone(current_alert([day_before], at(days=-1)))
         self.assertIsNone(current_alert([day_before], at(days=-1, seconds=60)))
 
+    def test_every_reminder_length_alerts_in_the_final_minute_and_at_start(self):
+        for minutes in (0, 1, 5, 60, 1440):
+            with self.subTest(minutes=minutes):
+                events = [meeting(minutes=minutes)]
+                final = current_alert(events, at(minutes=-1))
+                self.assertTrue(final.final_minute)
+                self.assertTrue(final.counts_down)
+                started = current_alert(events, START)
+                self.assertTrue(started.started)
+                self.assertFalse(started.final_minute)
+
     def test_earliest_meeting_wins(self):
         later = meeting("b", minutes=30, start=at(minutes=10))
         self.assertEqual(current_alert([later, meeting()], at(minutes=-1)).event.id, "a")
@@ -74,8 +85,15 @@ class AlertTests(unittest.TestCase):
 class StartLabelTests(unittest.TestCase):
     def test_shows_local_time_and_adds_day_for_long_reminders(self):
         local_start = datetime(2026, 12, 28, 9, 5).astimezone(timezone.utc)
-        self.assertEqual(start_label(meeting(start=local_start)), "9:05 AM")
-        self.assertEqual(start_label(meeting(minutes=1440, start=local_start)), "Mon 9:05 AM")
+        soon = meeting(start=local_start)
+        day_before = meeting(minutes=1440, start=local_start)
+        for event, before_start, label in (
+            (soon, timedelta(minutes=5), "9:05 AM"),
+            (day_before, timedelta(days=1), "Mon 9:05 AM"),
+            (day_before, timedelta(minutes=1), "9:05 AM"),
+        ):
+            with self.subTest(label=label, before_start=before_start):
+                self.assertEqual(start_label(current_alert([event], local_start - before_start)), label)
 
 
 class FakeCalendar:
@@ -133,6 +151,16 @@ class NotifierTests(unittest.TestCase):
         for now in (at(minutes=-5), at(minutes=-5, seconds=2), START, at(seconds=61), at(seconds=63)):
             notifier.tick(now)
         self.assertEqual(self.bar.calls, ["chime", "countdown", "clear", "chime", "now", "clear"])
+
+    def test_chimes_at_reminder_one_minute_before_and_start(self):
+        notifier = self.notifier([meeting()])
+        chimed_at = []
+        for second in range(-300, 62, 2):
+            chimes = self.bar.calls.count("chime")
+            notifier.tick(at(seconds=second))
+            if self.bar.calls.count("chime") > chimes:
+                chimed_at.append(second)
+        self.assertEqual(chimed_at, [-300, -60, 0])
 
     def test_retries_while_bar_refuses_without_repeating_chime(self):
         notifier = self.notifier([meeting()])

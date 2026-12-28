@@ -1,6 +1,8 @@
 # BUSY Teams meetings
 
-Shows Outlook and Teams meeting reminders on a BUSY Bar, at the reminder time set on each event. The bar shows the meeting's name, start time and a countdown, with a chime.
+Shows Outlook and Teams meeting reminders on a BUSY Bar, at the reminder time set on each event. The bar shows the meeting's name, start time and a countdown, with a chime. It chimes again one minute before the meeting and when it starts, even if the meeting is already on the bar.
+
+Meetings with the reminder turned off in Outlook are skipped.
 
 The bar refuses popups during a BUSY session. When that happens, the chime still plays and your Mac shows one notification instead.
 

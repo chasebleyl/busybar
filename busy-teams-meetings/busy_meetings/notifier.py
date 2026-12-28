@@ -92,7 +92,7 @@ class Notifier:
             log.warning("%s: could not play the chime", self.name)
 
     def _notify_mac(self, alert):
-        when = "Starting now" if alert.started else f"Starts at {start_label(alert.event)}"
+        when = "Starting now" if alert.started else f"Starts at {start_label(alert)}"
         if self.notify_mac(alert.event.title, when):
             log.info("%s: sent a Mac notification instead", self.name)
         else:

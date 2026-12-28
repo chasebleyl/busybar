@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 SHOW_AFTER_START = timedelta(seconds=60)
 LONGEST_COUNTDOWN = timedelta(minutes=30)
 SHORT_NOTICE = timedelta(seconds=60)
+FINAL_NOTICE = timedelta(minutes=1)
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,11 @@ class Alert:
     event: Event
     started: bool
     until: datetime
+    final_minute: bool = False
+
+    @property
+    def counts_down(self):
+        return self.until > self.event.start
 
 
 def display_text(title):
@@ -50,11 +56,13 @@ def parse_event(raw):
 def current_alert(events, now):
     due = []
     for event in events:
-        fires = event.start - event.reminder
-        if event.reminder > LONGEST_COUNTDOWN:
+        final_notice = event.start - FINAL_NOTICE
+        fires = min(event.start - event.reminder, final_notice)
+        if event.reminder > LONGEST_COUNTDOWN and now < final_notice:
             until = fires + SHORT_NOTICE
         else:
             until = event.start + SHOW_AFTER_START
         if fires <= now < until:
-            due.append(Alert(event, started=now >= event.start, until=until))
+            started = now >= event.start
+            due.append(Alert(event, started, until, final_minute=final_notice <= now and not started))
     return min(due, key=lambda alert: (alert.event.start, alert.event.id), default=None)
