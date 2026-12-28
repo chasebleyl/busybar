@@ -41,7 +41,7 @@ class Player:
 
     @property
     def is_dying(self):
-        return self.hp_loss >= self.hp
+        return 0 < self.hp <= self.hp_loss
 
 
 @dataclass(frozen=True)

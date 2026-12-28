@@ -1,6 +1,7 @@
 using System.Reflection;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -14,6 +15,9 @@ internal static class TravelReader
     // The game only exposes whether anyone else is still being waited for, not who.
     private static readonly FieldInfo? ReadyForNextAct =
         typeof(ActChangeSynchronizer).GetField("_readyPlayers", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    // Main and the beta return different collection types, so a direct call would tie a build to one of them.
+    private static readonly PropertyInfo? Events = typeof(EventSynchronizer).GetProperty("Events");
 
     public static IReadOnlyList<TravelerStatus> Read()
     {
@@ -53,7 +57,8 @@ internal static class TravelReader
         {
             yield return player => manager.TreasureRoomRelicSynchronizer.GetPlayerVote(player).voteReceived;
         }
-        if (manager.EventSynchronizer.Events.Any(shared => shared.IsShared && !shared.IsFinished))
+        if (Events?.GetValue(manager.EventSynchronizer) is IEnumerable<EventModel> events
+            && events.Any(shared => shared.IsShared && !shared.IsFinished))
         {
             yield return player => manager.EventSynchronizer.GetPlayerVote(player).HasValue;
         }

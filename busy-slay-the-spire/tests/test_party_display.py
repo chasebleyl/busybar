@@ -130,6 +130,13 @@ class PartyDisplayTests(unittest.TestCase):
         self.assertEqual(drawn(rows, HP_LOSS_Y, SWORD_COLOR), SWORD)
         self.assertEqual(drawn(rows, HP_LOSS_Y, HP_LOSS), number_pattern(8))
 
+    def test_a_dead_player_has_an_empty_border_and_no_skull(self):
+        for step in (0, 1):
+            with self.subTest(step=step):
+                dead = {"hp": 0, "block": 0, "hp_loss": 0}
+                self.assertEqual(set(gauge(step, **dead)), {faint(BORDERS[Character.SILENT])})
+                self.assertEqual(drawn(section(step, **dead), HP_LOSS_Y, SWORD_COLOR), SWORD)
+
     def test_extra_block_is_shown_beside_block_for_any_character(self):
         for source in BlockSource:
             with self.subTest(source):

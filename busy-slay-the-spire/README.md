@@ -1,6 +1,6 @@
 # BUSY Slay the Spire
 
-Shows each player's block and incoming damage on a BUSY Bar during Slay the Spire 2 fights, and everyone's health and gold between them. Real fights show only you for now, and don't yet count relics or block gained at the end of the turn. The demo shows the full four-player design.
+Shows each player's block and incoming damage on a BUSY Bar during Slay the Spire 2 fights, and everyone's health and gold between them. Real fights don't yet count relics or block gained at the end of the turn. The demo shows the full four-player design.
 
 ## What it shows
 
@@ -23,7 +23,7 @@ The bar is split evenly between the players, with you on the left. Each section 
 
 **Bottom row:** the HP the player is about to lose after all of that, beside a red sword. It counts enemy attacks, debuffs that hurt at the end of the turn such as Disintegration and Constrict, and cards in hand that do the same, such as Burn and Regret. Damage that ignores block is counted in full, and Osty only takes enemy attacks. Each stack of Buffer, on any character, cancels the next damage that would get past all of that. Doom that would kill the player at the end of their turn also counts. If it would kill them, the sword becomes a skull flashing white and red.
 
-A zero is gray.
+A zero is gray. A player who has died shows two zeros and a faint border.
 
 ### Between fights
 
@@ -116,8 +116,7 @@ Run the tests with `python3 -m unittest discover`.
 
 - Relics, and block gained at the end of the turn, in real fights
 - Damage reduction that applies after block, such as Tungsten Rod
-- Every player in a co-op fight
 - Layouts designed for one, two and three players
-- How to show players who are dead or have ended their turn
+- How to show players who have ended their turn
 
 This is a fan project, not affiliated with Mega Crit. Slay the Spire is a trademark of its owner.

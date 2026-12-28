@@ -27,12 +27,22 @@ internal static class PartyReader
             return new Party(InCombat: false, TravelReader.Read());
         }
         var canAct = me.PlayerCombatState?.Phase is PlayerTurnPhase.AutoPrePlay or PlayerTurnPhase.Play;
-        return canAct ? new Party(InCombat: true, [Read(combat, me)]) : null;
+        if (!canAct)
+        {
+            return null;
+        }
+        var players = combat.Players.OrderByDescending(player => player == me).Select(player => Read(combat, player));
+        return new Party(InCombat: true, players.ToList<object>());
     }
 
     private static PlayerOutlook Read(CombatState combat, Player player)
     {
         var creature = player.Creature;
+        if (!creature.IsAlive)
+        {
+            // Enemies pass over a fallen player, so nothing more can hurt them.
+            return new PlayerOutlook(player.Character.Id.Entry, 0, creature.MaxHp, 0, [], 0);
+        }
         var extraBlock = ExtraBlock.For(combat, player);
         var hpLoss = HpForecast.HpLoss(
             creature.CurrentHp,
