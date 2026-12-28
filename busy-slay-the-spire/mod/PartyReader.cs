@@ -38,9 +38,10 @@ internal static class PartyReader
             creature.CurrentHp,
             block: creature.Block + extraBlock.Where(extra => !extra.StopsOnlyAttacks).Sum(extra => extra.Amount),
             attackShield: extraBlock.Where(extra => extra.StopsOnlyAttacks).Sum(extra => extra.Amount),
+            buffer: creature.GetPower<BufferPower>()?.Amount ?? 0,
             doom: creature.GetPower<DoomPower>()?.Amount ?? 0,
             EndOfTurnDamage.For(combat, player),
-            IncomingHits(combat, player).Sum());
+            IncomingHits(combat, player));
         return new PlayerOutlook(player.Character.Id.Entry, creature.CurrentHp, creature.MaxHp, creature.Block, extraBlock, hpLoss);
     }
 

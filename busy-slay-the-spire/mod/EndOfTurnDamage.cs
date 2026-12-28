@@ -15,6 +15,7 @@ internal sealed record EndOfTurnDamage(int Amount, bool IgnoresBlock)
 {
     private const ValueProp FromCard = ValueProp.Unpowered | ValueProp.Move;
 
+    /// <summary>In the order the game deals it.</summary>
     public static IReadOnlyList<EndOfTurnDamage> For(CombatState combat, Player player) =>
         FromHand(player).Concat(FromDebuffs(player))
             .Select(source => Modified(combat, player, source.Amount, source.Props, source.Card))
@@ -42,7 +43,8 @@ internal sealed record EndOfTurnDamage(int Amount, bool IgnoresBlock)
 
     private static IEnumerable<(decimal Amount, ValueProp Props, CardModel? Card)> FromDebuffs(Player player)
     {
-        foreach (var power in player.Creature.Powers)
+        // Disintegration waits for every other debuff.
+        foreach (var power in player.Creature.Powers.OrderBy(power => power is DisintegrationPower))
         {
             if (power is DisintegrationPower or ConstrictPower or MagicBombPower { Applier.IsDead: false })
             {

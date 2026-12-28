@@ -21,7 +21,7 @@ The bar is split evenly between the players, with you on the left. Each section 
 
 **Top row:** the block the player will have at the end of their turn, before anything hits it, beside a blue shield. A player protected by Osty or Frost orbs gets two numbers instead: their own block in white, then what Osty (tan) or Frost (cyan) will absorb. This depends on the source, not the character. If both numbers don't fit, the shield returns with the total.
 
-**Bottom row:** the HP the player is about to lose after all of that, beside a red sword. It counts enemy attacks, debuffs that hurt at the end of the turn such as Disintegration and Constrict, and cards in hand that do the same, such as Burn and Regret. Damage that ignores block is counted in full, and Osty only takes enemy attacks. Doom that would kill the player at the end of their turn also counts. If it would kill them, the sword becomes a skull flashing white and red.
+**Bottom row:** the HP the player is about to lose after all of that, beside a red sword. It counts enemy attacks, debuffs that hurt at the end of the turn such as Disintegration and Constrict, and cards in hand that do the same, such as Burn and Regret. Damage that ignores block is counted in full, and Osty only takes enemy attacks. Each stack of Buffer, on any character, cancels the next damage that would get past all of that. Doom that would kill the player at the end of their turn also counts. If it would kill them, the sword becomes a skull flashing white and red.
 
 A zero is gray.
 
