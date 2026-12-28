@@ -121,7 +121,7 @@ Run the tests with `python3 -m unittest discover`.
 ## Still to do
 
 - Poison, Doom and pets in the damage totals
-- Attacks from enemies that Dark orbs, Parrying Shield or a random Lightning strike would kill first
+- Attacks from enemies that Dark orbs, Parrying Shield, or a random hit from Lightning or Obsidian Vice would kill first
 - Layouts designed for one, two and three players
 
 This is a fan project, not affiliated with Mega Crit. Slay the Spire is a trademark of its owner.

@@ -57,8 +57,13 @@ internal static class EnemyForecast
         {
             yield return flagon.DynamicVars.Damage.BaseValue;
         }
-        // Lightning strikes at random, so its target is only certain when there is one.
+        // Obsidian Vice and Lightning strike at random, so their target is only certain when there is one.
         var isAlone = combat.Enemies.Count(enemy => enemy.IsAlive) == 1;
+        // Found by name because only the beta has it.
+        if (isAlone && player.Relics.FirstOrDefault(relic => relic.Id.Entry == "OBSIDIAN_VICE") is { IsMelted: false } vice)
+        {
+            yield return PileType.Hand.GetPile(player).Cards.Count * vice.DynamicVars.Damage.BaseValue;
+        }
         foreach (var orb in orbs.Where(orb => orb is GlassOrb || (orb is LightningOrb && isAlone)))
         {
             var triggers = Hook.ModifyOrbPassiveTriggerCount(combat, orb, 1, out _);
